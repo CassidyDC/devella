@@ -69,7 +69,7 @@ Add `@cassidydc/configra` as a runtime dependency with a pinned compatible versi
 
 - **Child:** a custom theme or plugin directory created by Devella inside `wp-content`.
 - **Standalone child:** a child with its own Git repository. It still lives inside the site; only its repository and tooling are independent of the site root.
-- **Nested child:** a child tracked by the site repository and configured as part of the site's tooling.
+- **Site child:** a child tracked by the site repository and checked by the site's tooling. With Configra 0.1.0, the site's root tooling checks it as a selected package. Once Configra ships the `nested` layout, it can also get its own child-local tooling.
 
 ### Prerequisites
 
@@ -98,7 +98,7 @@ Add these questions to a `tooling` section of the saved configuration, shown aft
 | `tooling.hooks`   | Activate Git hooks for linting and formatting? | Yes     | Tooling enabled                    |
 | `git.enabled`     | Initialize Git repositories?                   | Yes     | Always; required when hooks are on |
 
-Scope choices depend on the Theme, Plugin, or Both selection: Site (children nested), each child standalone, or both children standalone.
+Scope choices depend on the Theme, Plugin, or Both selection: Site (children checked by the site), each child standalone, or both children standalone. Offer only the choices the installed Configra version supports, as listed under [Configra dependencies](#configra-dependencies). Until Configra ships plugin and theme presets, the scope question offers only Site, so skip it.
 
 Validate these fields on continue like other known fields. The previously hidden `devConfig` keys are migrated once: `devConfig.git` maps to `git.enabled`; `toolsetCustomTheme`, `toolsetCustomPlugin`, and `toolsetWPContent` map to `tooling.enabled` and seed `tooling.scope`; and `vscodeWorkspaceSettings` and `vscodeRecommendations` stay deferred. Back up the configuration before migrating.
 
@@ -106,31 +106,32 @@ Validate these fields on continue like other known fields. The previously hidden
 
 Keep the existing Theme, Plugin, or Both choice for selecting what Devella scaffolds. The tooling scope selects where Configra runs.
 
-| Devella scope                           | Configra runs | Target                      | Configra project and layout                                                    |
-| --------------------------------------- | ------------- | --------------------------- | ------------------------------------------------------------------------------ |
-| Standalone plugin                       | 1             | `wp-content/plugins/<slug>` | `wordpress-plugin` with `single` layout                                        |
-| Standalone theme                        | 1             | `wp-content/themes/<slug>`  | `wordpress-theme` with `single` layout                                         |
-| Standalone theme and standalone plugin  | 2             | Each child directory        | `wordpress-theme` and `wordpress-plugin`, each with `single` layout            |
-| Default site                            | 1             | Devella project root        | `wordpress-site` with `single` layout                                          |
-| Site with nested theme, plugin, or both | 1             | Devella project root        | `wordpress-site` with `nested` layout and the selected child presets and paths |
+| Devella scope                          | Configra runs | Target                      | Configra project and layout                                                      | Available from                    |
+| -------------------------------------- | ------------- | --------------------------- | -------------------------------------------------------------------------------- | --------------------------------- |
+| Default site                           | 1             | Devella project root        | `wordpress-site`, default layout                                                 | Configra 0.1.0                    |
+| Site with a theme, a plugin, or both   | 1             | Devella project root        | `wordpress-site`, default layout, with each child passed as `--package`          | Configra 0.1.0                    |
+| Site with child-local tooling          | 1             | Devella project root        | `wordpress-site` with `--layout nested` and the selected child presets and paths | Configra nested layout            |
+| Standalone plugin                      | 1             | `wp-content/plugins/<slug>` | `wordpress-plugin`                                                               | Configra plugin and theme presets |
+| Standalone theme                       | 1             | `wp-content/themes/<slug>`  | `wordpress-theme`                                                                | Configra plugin and theme presets |
+| Standalone theme and standalone plugin | 2             | Each child directory        | `wordpress-theme` and `wordpress-plugin`                                         | Configra plugin and theme presets |
 
 Derive child paths from Devella's validated slugs.
 
-Give Configra package-local check exclusions for site-level linting and formatting: the configured WordPress core directory, `wp-content/uploads`, the log directory, and all of `wp-content/themes` and `wp-content/plugins` except the selected children. Excluding whole directories covers themes and plugins added after installation. Keep these exclusions separate from Git ignore rules. In a nested setup, root-local checks exclude the children and the aggregate command runs each child's checks once.
+Configra's `wordpress-site` preset already limits its checks to the site's own root files and the selected packages, so the WordPress core directory, uploads, logs, and third-party themes and plugins stay out of scope without extra exclusions. Devella adds only `wp-config-ddev.php` to `exclusions.add`, because DDEV manages that root file. Keep exclusions separate from Git ignore rules.
 
 ### File ownership
 
 Devella and Configra both write some project files. Each tool edits only the keys it owns and merges without removing others.
 
-| File            | Devella owns                                        | Configra owns                                      |
-| --------------- | --------------------------------------------------- | -------------------------------------------------- |
-| `composer.json` | `roots/wordpress`, installer paths, `allow-plugins` | Tool packages in `require-dev`, tool scripts       |
-| `package.json`  | Name, version, and starter build scripts            | Tool packages in `devDependencies`, tool scripts   |
-| `.gitignore`    | WordPress, DDEV, and site entries                   | Tool cache and output entries, appended            |
-| Tool configs    | None                                                | All generated lint, format, and hook configuration |
-| `.vscode/`      | None (deferred)                                     | None (deferred)                                    |
+| File            | Devella owns                                                                               | Configra owns                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `composer.json` | `roots/wordpress`, installer paths, the `roots/wordpress-core-installer` plugin permission | Tool packages in `require-dev`, tool scripts, the `dealerdirect/phpcodesniffer-composer-installer` plugin permission |
+| `package.json`  | Name, version, and starter build scripts                                                   | Tool packages in `devDependencies`, tool scripts                                                                     |
+| `.gitignore`    | WordPress, DDEV, and site entries                                                          | Tool cache and output entries, appended                                                                              |
+| Tool configs    | None                                                                                       | All generated lint, format, and hook configuration                                                                   |
+| `.vscode/`      | None (deferred)                                                                            | None (deferred)                                                                                                      |
 
-When a lock file exists, Configra installs Composer tools with `composer update <its packages> --with-dependencies --minimal-changes`, so the existing WordPress core lock is preserved. Devella's `allow-plugins` merge must allow `dealerdirect/phpcodesniffer-composer-installer`, or Configra cannot register the WordPress coding standard.
+When a lock file exists, Configra installs Composer tools with `composer update <its packages> --with-dependencies --minimal-changes`, so the existing WordPress core lock is preserved. Configra adds its own `allow-plugins` entry. Devella's Composer merge already keeps entries it doesn't own, so a rerun preserves it.
 
 ### Installer integration
 
@@ -138,11 +139,11 @@ When a lock file exists, Configra installs Composer tools with `composer update 
 2. Move opening the WordPress admin dashboard (`ddev launch wp-admin/`) from the WordPress stage to the end of the installer, after tooling and the completion messages.
 3. Resolve Configra's installed entry from its npm `bin` mapping. Invoke it with `process.execPath` and the shared subprocess runner. Write the selections to a temporary JSON file in the system temp directory, pass `init --cwd <target> --config <file> --json --install`, and delete the file afterwards. The file never contains the administrator password.
 4. Read the JSON response from stdout and treat stderr as progress and diagnostics. Check the response's `version` field (currently `1`) and fail clearly on any other value. Map Configra's exit codes: `1` for validation or execution failure, `2` for unresolved conflicts, and `130` for interruption.
-5. Offer hook activation separately. Initialize Git at the repository root before passing `--install-hooks`, and include the `lefthook` tool in the selections, which Configra requires for hooks. A site and its nested children share one hook configuration; each standalone child gets its own. Configure independent repositories in separate Configra runs.
+5. Offer hook activation separately. Initialize Git at the repository root before passing `--install-hooks`, and include the `lefthook` tool in the selections, which Configra requires for hooks. A site and its site children share one hook configuration; each standalone child gets its own. Configure independent repositories in separate Configra runs.
 
 ### Preflight
 
-Extend preflight so it fails before any project writes when tooling is enabled and a requirement is missing:
+Extend preflight so it fails before any project writes when tooling is enabled and a requirement is missing. Read the minimum versions from Configra once it reports them, as listed under [Configra dependencies](#configra-dependencies). Until then, keep them in one Devella constant:
 
 - Node 24.15 or later and npm 11 or later.
 - `git` when Git setup or hooks are enabled.
@@ -155,6 +156,22 @@ Extend preflight so it fails before any project writes when tooling is enabled a
 - Report configuration conflicts, dependency failures, and hook failures separately. Devella does not pass `--on-conflict`, so conflicts stop the run with exit code `2`. Report the affected files from the JSON result; the user resolves them, then reruns.
 - When WordPress succeeds and tooling fails, print the WordPress success and the tooling error, and exit with status 1.
 - Retrying tooling is an ordinary rerun: continue the saved configuration, and the existing rerun safeguards skip completed WordPress work before the tooling stage runs again. No resume checkpoint is added.
+
+### Configra dependencies
+
+Devella's integration depends on these Configra changes. Gate each scope choice on the Configra version that ships what it needs.
+
+| Need                                                                                          | Configra plan        | Status  |
+| --------------------------------------------------------------------------------------------- | -------------------- | ------- |
+| `wordpress-plugin` and `wordpress-theme` presets for standalone children                      | Next release, step 1 | Planned |
+| `nested` layout for child-local tooling                                                       | Next release, step 2 | Planned |
+| `exports` keeps `./package.json` and the schema paths; calling from another tool is supported | 0.1.0, milestone K   | Planned |
+| Output `version` and config schema version bump on every breaking change during 0.x           | 0.1.0, decision      | Planned |
+| Minimum Node, npm, PHP, and Composer versions reported by `configra --version --json`         | 0.1.0, milestone J   | Planned |
+| A plain file name such as `wp-config-ddev.php` accepted in `exclusions.add`                   | 0.1.0, defect 7      | Planned |
+| A consumer test for a Composer-installed core directory with `wp-content` at the root         | 0.1.0, milestone I   | Planned |
+
+Until the presets and the nested layout ship, Devella supports the two site rows of the scope table.
 
 ### Node version
 
@@ -178,7 +195,7 @@ Unit tests, without Docker or Configra installed:
 Integration tests:
 
 - Install the packed Devella and Configra packages together in `test:package` or a separate CI job.
-- Verify standalone theme, standalone plugin, both standalone, site-only, and nested site setups. Confirm that files, dependencies, and hooks land at the selected boundaries.
+- Verify site-only and site-with-children setups now, and standalone theme, standalone plugin, both standalone, and child-local tooling setups once Configra supports them. Confirm that files, dependencies, and hooks land at the selected boundaries.
 - Exercise a rerun, a configuration conflict, and a dependency install failure. Confirm that WordPress and tooling outcomes are reported separately and that the WordPress core lock is unchanged.
 
 ### Delivery
