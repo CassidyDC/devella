@@ -2,149 +2,193 @@
 
 This plan covers the v3 refactor in two parts: restructuring the CLI, then integrating Configra for development tooling.
 
-## Part 1: Refactor the CLI around clear ownership and explicit state
+| Part                                                    | Status      |
+| ------------------------------------------------------- | ----------- |
+| [1. CLI restructure](#part-1-cli-restructure)           | Complete    |
+| [2. Configra integration](#part-2-configra-integration) | Not started |
 
-### Summary
+## Part 1: CLI restructure
 
-I would keep JavaScript and native ESM, simplify the directory structure, and separate terminal interaction from installation logic.
+**Status:** Complete. The [architecture](../../references/generated/architecture.md) and [CLI reference](../../references/generated/cli.md) describe the result, and [changes](../../references/generated/changes.md) summarizes its user-visible effects. Those documents are the source of truth; this section records the goals and decisions.
 
-The biggest improvement would be removing hidden dependencies: today, shared helpers pull together argument parsing, command handlers, prompts, and mutable installation settings. Moving files alone would preserve that coupling.
+### Goals
 
-The refactor would also fix confirmed defects: ignored header flags, successful exit codes for invalid commands, unvalidated saved settings, and missing debug-path handling.
+- Keep JavaScript and native ESM with JSDoc at key boundaries; add no build step or framework.
+- Remove hidden dependencies between argument parsing, command handlers, prompts, and mutable installation settings, rather than only moving files.
+- Fix ignored header flags, successful exit codes for invalid commands, unvalidated saved settings, and missing debug-path handling.
 
-### Proposed structure
+### Resulting structure
 
 ```text
-bin/
-  devella.js                  # Executable wrapper and final error handling
+bin/devella.js                # Executable wrapper and exit code
 
 src/
-  cli/
-    run.js                    # Parse, validate, and dispatch
-    arguments.js
-    definition.js             # Command/flag descriptions and aliases
-    wizard.js
-    ui/                       # Header, help, errors, styles, headings
-
-  config/
-    settings.js               # Field definitions, defaults, dependencies
-    validation.js
-    normalize.js
-    store.js                  # Load, save, and back up configuration
-    names.js                  # Name, slug, and namespace transformations
-
+  cli/                        # run.js, arguments.js, definition.js, wizard.js
+    ui/                       # reporter.js, styles.js
+  config/                     # settings, validation, normalize, store, names
   install/
-    run.js                    # Explicit installation sequence
+    run.js                    # Ordered installation sequence
     preflight.js
     filesystem.js
-    composer.js
-    ddev.js
-    wordpress.js
-    templates/                # Pure functions rendering generated files
+    integrations/             # composer.js, ddev.js, wordpress.js
+    templates/                # composer.js, php.js, ray.js, wordpress.js
+  system/                     # process.js, paths.js
 
-  system/
-    process.js                # Shared subprocess implementation
-    paths.js                  # Project-relative path resolution
-
-tests/
-  cli/
-  config/
-  install/
-  fixtures/
+tests/                        # cli/, config/, install/, fixtures/
+scripts/check-package.js      # Packed-tarball verification
 
 docs/
-  cli.md
-  architecture.md
+  references/generated/       # cli.md, architecture.md, changes.md
+  plans/generated/            # This plan
   archive/                    # Shell implementation and old design notes
 ```
 
-Remove the redundant `js/modules` nesting and broad `helpers`, `getters`, and `components/displays` categories. Use direct imports internally rather than barrel exports that obscure dependency cycles.
+### Decisions
 
-### Implementation changes
+- `runCli(argv, dependencies)` is import-safe. Only `bin/devella.js` reads process arguments and sets the exit code.
+- Arguments are validated before dispatch, then resolved as help, version, debug, installation. Command metadata never loads the installer.
+- The wizard returns a settings object that is passed explicitly to every stage as `{ rootDir, settings, runCommand, reporter }`. There is no mutable settings singleton.
+- Reused saved values are validated like new answers. Unknown and deferred keys are preserved on save but excluded from execution. The password is never saved.
+- The installation order is: Docker check → wizard → confirm → save settings → preflight → files and Composer → DDEV → WordPress. Settings are saved before preflight so answers survive a failed requirement check; preflight itself performs no other project writes.
+- One subprocess runner handles streamed, captured, and silent output with explicit `cwd`, exit status, and signal handling.
+- DDEV YAML is edited through the `yaml` document API; Composer settings are merged without dropping unrelated fields.
+- Reruns detect installed WordPress, preserve user files and content, and avoid duplicate hooks, upload directories, and homepages. There are no resume checkpoints and no automatic rollback of external operations.
+- The package and executable were renamed to `devella` during the refactor; aliases and the saved configuration format otherwise remain compatible.
 
-#### CLI and execution boundaries
+## Part 2: Configra integration
 
-- Introduce an import-safe `runCli(argv, dependencies)` function. Only the executable wrapper reads process arguments, sets the exit code, and handles uncaught failures.
-- Parse `process.argv.slice(2)` and normalize aliases once. Preserve all existing command and flag spellings, including `-nc` and `-nh`.
-- Validate arguments first; then resolve informational actions in this order: help, version, debug, installation. No arguments displays help.
-- Fix header suppression and return nonzero status for invalid arguments or installation failures. Treat explicit wizard exit and Ctrl+C as cancellation.
-- Keep command descriptions separate from executable handlers so displaying help does not load the installer.
-
-#### Settings and wizard
-
-- Replace the mutable `installationConfig` singleton with a settings object returned by the wizard and passed explicitly to installation functions.
-- Keep defaults, validators, and field dependencies independent of terminal styling and Enquirer.
-- Validate reused values as well as new answers. Reprompt for invalid known fields; reject malformed JSON or invalid section shapes clearly.
-- Retain the configuration filename, section names, numbered backups, and password omission. Preserve unknown and deferred keys when saving, but exclude them from execution.
-- Hide inactive Git, toolset, and VS Code prompts. Keep working options, and correct descriptions that promise files the installer does not create.
-- Normalize optional settings before execution: disabled logging produces no log directory and sets `WP_DEBUG_LOG` to false.
-- Resolve project paths centrally, reject traversal outside the project, and escape values for their output format.
-
-#### Installation and external commands
-
-- Keep a straightforward sequence: collect settings → confirm → preflight → save settings → prepare files and Composer → configure/start DDEV → configure WordPress.
-- Pass `{ rootDir, settings, runCommand, reporter }` into installation stages. Preserve sequential execution where later steps depend on earlier ones.
-- Consolidate streamed, captured, and silent subprocess execution into one implementation with explicit `cwd`, exit status, and signal handling. Distinguish expected unsuccessful probes from missing executables and infrastructure failures.
-- Check DDEV, Composer, and Docker before changing project files.
-- Separate Composer execution from filesystem generation. Merge required Composer settings without dropping unrelated fields.
-- Replace line-based YAML editing with the `yaml` document API, which supports editing comments and blank lines. Modify only installer-managed settings and hooks, retaining unrelated configuration. [YAML documentation](https://eemeli.org/yaml/)
-- Make template functions accept their inputs directly; generate JSON through serialization rather than string interpolation.
-
-#### Safe reruns
-
-- Detect installed WordPress before running core installation. Run destructive default-content cleanup only when this invocation installs WordPress.
-- Preserve existing user files. If an existing bootstrap file conflicts with the selected core location, stop with an actionable explanation before modifying the installation.
-- Prevent duplicate hooks, upload directories, and homepages. Preserve an existing front page and active theme; install the default theme as a fallback without replacing an existing active theme.
-- Apply repeatable supported settings without resetting administrator credentials. Do not add automatic rollback of external operations.
-
-### Validation and delivery
-
-- Add tests with Node’s built-in test runner covering argument aliases and precedence, header suppression, exit codes, cancellation, and import safety.
-- Test saved-settings validation, conditional fields, password exclusion, backup numbering, disabled debugging, and path containment.
-- Use temporary directories and a fake command runner to verify fresh installs, partial installs, reruns, preserved files, and failure propagation without requiring Docker.
-- Test YAML fixtures with custom hooks, comments, inline collections, CRLF, and repeated execution.
-- Run lint, formatting checks, and tests in CI on Node 22.13+ and Node 24. Correct ESLint’s browser globals to Node globals.
-- Update package entry points and published-file declarations; verify the packed CLI launches outside the checkout.
-- Rewrite the README for the Node CLI and archive historical instructions. Remove the unused spinner dependency.
-- Implement in reviewable stages—tests, module restructuring, reliability fixes, documentation/packaging—with a Git commit after each completed stage.
-
-### Assumptions
-
-- Preserve the package name, `devella` executable, existing aliases, and saved configuration format.
-- Retain JavaScript with JSDoc at key boundaries; introduce no build step or framework.
-- Defer unfinished features and hide their prompts, as selected.
-- Support safe reruns without adding resume checkpoints, a new public library API, or automatic rollback.
-
-## Part 2: Integrate Configra with Devella
+**Status:** Not started.
 
 ### Summary
 
-Add a development tooling step to `devella install`. Devella provisions the DDEV site and the chosen starter theme or plugin. Configra generates editable configuration, declares and installs development dependencies, and activates Git hooks when requested.
+Add development tooling to `devella install`. Devella provisions the DDEV site, the selected theme and plugin starters, and their Git repositories. Configra generates editable tooling configuration, declares and installs development dependencies, and activates Git hooks when requested.
 
-Add `@cassidydc/configra` as a runtime dependency of Devella. Use Configra's CLI and versioned JSON interface so the same setup can run from Devella or directly from Configra.
+Add `@cassidydc/configra` as a runtime dependency with a pinned compatible version range. Call Configra through its CLI and versioned JSON interface so the same setup can run from Devella or directly from Configra.
+
+### Terminology
+
+- **Child:** a custom theme or plugin directory created by Devella inside `wp-content`.
+- **Standalone child:** a child with its own Git repository. It still lives inside the site; only its repository and tooling are independent of the site root.
+- **Nested child:** a child tracked by the site repository and configured as part of the site's tooling.
+
+### Prerequisites
+
+Devella currently creates empty theme and plugin directories and defers Git setup. Configra needs manifests and repository roots to target, so these stages come first.
+
+#### Starter files
+
+- Add a `src/install/starters.js` stage that writes theme and plugin starter files from `src/install/templates/`: a `style.css` header and `functions.php` for themes, a main plugin file for plugins, and a `composer.json` and `package.json` manifest for each child.
+- Use the collected namespace or function prefix answers in generated PHP.
+- Create files exclusively, like other generated files, so reruns preserve existing starters.
+
+#### Git setup
+
+- Add a `src/install/git.js` stage that runs `git init` at each repository root: the project root for a site repository, and each standalone child.
+- Write a `.gitignore` per repository. Devella owns the site-level entries for WordPress core, uploads, logs, `.ddev` generated files, and third-party themes and plugins. Configra may append tool-specific entries.
+- Skip initialization when a repository already exists.
+
+### Wizard settings
+
+Add these questions to a `tooling` section of the saved configuration, shown after the theme and plugin questions:
+
+| Setting           | Question                                       | Default | Shown when                         |
+| ----------------- | ---------------------------------------------- | ------- | ---------------------------------- |
+| `tooling.enabled` | Set up development tooling with Configra?      | Yes     | Always                             |
+| `tooling.scope`   | Where should tooling be configured?            | Site    | Tooling enabled                    |
+| `tooling.hooks`   | Activate Git hooks for linting and formatting? | Yes     | Tooling enabled                    |
+| `git.enabled`     | Initialize Git repositories?                   | Yes     | Always; required when hooks are on |
+
+Scope choices depend on the Theme, Plugin, or Both selection: Site (children nested), each child standalone, or both children standalone.
+
+Validate these fields on continue like other known fields. The previously hidden `devConfig` keys are migrated once: `devConfig.git` maps to `git.enabled`; `toolsetCustomTheme`, `toolsetCustomPlugin`, and `toolsetWPContent` map to `tooling.enabled` and seed `tooling.scope`; and `vscodeWorkspaceSettings` and `vscodeRecommendations` stay deferred. Back up the configuration before migrating.
 
 ### Configuration scope
 
-Keep the existing Theme, Plugin, or Both choice for selecting what Devella scaffolds. Add a separate scope choice for where Configra sets up tooling.
+Keep the existing Theme, Plugin, or Both choice for selecting what Devella scaffolds. The tooling scope selects where Configra runs.
 
-| Devella scope                             | Configra target             | Configra project and layout                                                    |
-| ----------------------------------------- | --------------------------- | ------------------------------------------------------------------------------ |
-| Standalone plugin                         | `wp-content/plugins/<slug>` | `wordpress-plugin` with `single` layout                                        |
-| Standalone theme                          | `wp-content/themes/<slug>`  | `wordpress-theme` with `single` layout                                         |
-| Default site                              | Devella project root        | `wordpress-site` with `single` layout                                          |
-| Site with selected theme, plugin, or both | Devella project root        | `wordpress-site` with `nested` layout and the selected child presets and paths |
+| Devella scope                           | Configra runs | Target                      | Configra project and layout                                                    |
+| --------------------------------------- | ------------- | --------------------------- | ------------------------------------------------------------------------------ |
+| Standalone plugin                       | 1             | `wp-content/plugins/<slug>` | `wordpress-plugin` with `single` layout                                        |
+| Standalone theme                        | 1             | `wp-content/themes/<slug>`  | `wordpress-theme` with `single` layout                                         |
+| Standalone theme and standalone plugin  | 2             | Each child directory        | `wordpress-theme` and `wordpress-plugin`, each with `single` layout            |
+| Default site                            | 1             | Devella project root        | `wordpress-site` with `single` layout                                          |
+| Site with nested theme, plugin, or both | 1             | Devella project root        | `wordpress-site` with `nested` layout and the selected child presets and paths |
 
-Derive child paths from Devella's validated slugs. Give Configra package-local check exclusions so site-level linting and formatting can skip the configured WordPress core directory, uploads, logs, and downloaded themes and plugins. Keep those exclusions separate from Git ignore rules. In a nested setup, root-local checks exclude selected children and the aggregate command runs each child's checks once.
+Derive child paths from Devella's validated slugs.
+
+Give Configra package-local check exclusions for site-level linting and formatting: the configured WordPress core directory, `wp-content/uploads`, the log directory, and all of `wp-content/themes` and `wp-content/plugins` except the selected children. Excluding whole directories covers themes and plugins added after installation. Keep these exclusions separate from Git ignore rules. In a nested setup, root-local checks exclude the children and the aggregate command runs each child's checks once.
+
+### File ownership
+
+Devella and Configra both write some project files. Each tool edits only the keys it owns and merges without removing others.
+
+| File            | Devella owns                                        | Configra owns                                      |
+| --------------- | --------------------------------------------------- | -------------------------------------------------- |
+| `composer.json` | `roots/wordpress`, installer paths, `allow-plugins` | Tool packages in `require-dev`, tool scripts       |
+| `package.json`  | Name, version, and starter build scripts            | Tool packages in `devDependencies`, tool scripts   |
+| `.gitignore`    | WordPress, DDEV, and site entries                   | Tool cache and output entries, appended            |
+| Tool configs    | None                                                | All generated lint, format, and hook configuration |
+| `.vscode/`      | None (deferred)                                     | None (deferred)                                    |
+
+When a lock file exists, Configra installs Composer tools with `composer update <its packages> --with-dependencies --minimal-changes`, so the existing WordPress core lock is preserved. Devella's `allow-plugins` merge must allow `dealerdirect/phpcodesniffer-composer-installer`, or Configra cannot register the WordPress coding standard.
 
 ### Installer integration
 
-1. Add a Configra step to the [installer workflow](../../../src/install/run.js) after WordPress setup and starter files and manifests are ready. Place it before the installation completion messages. Devella currently creates custom directories and defers starter files and Git initialization. Wire in those steps for the choices that require them.
-2. Resolve Configra's installed entry from its npm `bin` mapping. Invoke it with `process.execPath` and Devella's [subprocess runner](../../../src/system/process.js). Write the Configra selections to a temporary JSON file and pass `init --cwd <target> --config <file> --json --install`. Use the JSON response for the summary and subprocess diagnostics for progress or errors.
-3. Offer hook activation separately. Initialize Git at the chosen repository root before passing `--install-hooks`. A site and its selected children share one Git hook configuration. A standalone theme or plugin with its own repository gets its own hooks. Configure independent Git repositories in separate Configra runs.
-4. On rerun, use `update` when Configra has saved state for the target. Report configuration conflicts, dependency failures, and hook failures separately. If tooling fails after WordPress is ready, retry the tooling stage against the existing project. Keep Composer dependency updates scoped to Configra's tools so they preserve Devella's existing WordPress core lock.
+1. Add a `src/install/tooling.js` stage after starter files, Git setup, and WordPress setup, before the completion messages. Running after WordPress means a tooling failure never blocks a working site.
+2. Move opening the WordPress admin dashboard (`ddev launch wp-admin/`) from the WordPress stage to the end of the installer, after tooling and the completion messages.
+3. Resolve Configra's installed entry from its npm `bin` mapping. Invoke it with `process.execPath` and the shared subprocess runner. Write the selections to a temporary JSON file in the system temp directory, pass `init --cwd <target> --config <file> --json --install`, and delete the file afterwards. The file never contains the administrator password.
+4. Read the JSON response from stdout and treat stderr as progress and diagnostics. Check the response's `version` field (currently `1`) and fail clearly on any other value. Map Configra's exit codes: `1` for validation or execution failure, `2` for unresolved conflicts, and `130` for interruption.
+5. Offer hook activation separately. Initialize Git at the repository root before passing `--install-hooks`, and include the `lefthook` tool in the selections, which Configra requires for hooks. A site and its nested children share one hook configuration; each standalone child gets its own. Configure independent repositories in separate Configra runs.
 
-### Compatibility and verification
+### Preflight
 
-- Align the integrated release with Configra's Node 24+ requirement. Devella currently supports Node 22.13+ as well as Node 24+. If Devella retains Node 22 support, choose a compatible runtime strategy before enabling this integration on Node 22.
-- Verify standalone theme, standalone plugin, site-only, and nested site setups with a theme, a plugin, and both. Confirm that files, dependencies, and hooks land at the selected boundaries.
-- Test the installed npm packages together. Exercise a rerun, a config conflict, and a dependency install failure. Verify that Devella reports WordPress and tooling outcomes separately and that the WordPress core lock remains intact.
+Extend preflight so it fails before any project writes when tooling is enabled and a requirement is missing:
+
+- Node 24.15 or later and npm 11 or later.
+- `git` when Git setup or hooks are enabled.
+- PHP 7.4 or later and Composer 2.7 or later on the host when PHP tools are selected.
+- An installed Configra version within the supported range.
+
+### Reruns and failures
+
+- On rerun, use `update` when the target has `.configra/config.json` and `init` otherwise. `init` stops when that file exists, so checking for it is the only state Devella reads.
+- Report configuration conflicts, dependency failures, and hook failures separately. Devella does not pass `--on-conflict`, so conflicts stop the run with exit code `2`. Report the affected files from the JSON result; the user resolves them, then reruns.
+- When WordPress succeeds and tooling fails, print the WordPress success and the tooling error, and exit with status 1.
+- Retrying tooling is an ordinary rerun: continue the saved configuration, and the existing rerun safeguards skip completed WordPress work before the tooling stage runs again. No resume checkpoint is added.
+
+### Node version
+
+Devella v3 requires Node 24.15 or later to match Configra.
+
+- Set `engines.node` to `>=24.15.0`.
+- Drop Node 22.13 from the CI matrix.
+- Update the README, CLI reference, and changelog.
+
+### Testing
+
+Unit tests, without Docker or Configra installed:
+
+- Mapping settings and scope to Configra configuration for every row of the scope table.
+- Command construction, temporary file creation, and cleanup.
+- Parsing responses, rejecting unsupported `version` values, and classifying conflicts, dependency failures, and hook failures.
+- Starter and Git stages with temporary directories, including reruns that preserve existing files and repositories.
+- Settings migration from the deferred `devConfig` keys.
+- Stage ordering, including the dashboard opening last and the exit status when tooling fails after WordPress succeeds.
+
+Integration tests:
+
+- Install the packed Devella and Configra packages together in `test:package` or a separate CI job.
+- Verify standalone theme, standalone plugin, both standalone, site-only, and nested site setups. Confirm that files, dependencies, and hooks land at the selected boundaries.
+- Exercise a rerun, a configuration conflict, and a dependency install failure. Confirm that WordPress and tooling outcomes are reported separately and that the WordPress core lock is unchanged.
+
+### Delivery
+
+Implement in reviewable stages with a commit after each:
+
+1. Node 24.15 requirement.
+2. Starter files.
+3. Git setup.
+4. Wizard settings and migration.
+5. Tooling stage, preflight checks, and dashboard move.
+6. Integration tests.
+7. Documentation: update the CLI reference, architecture, README, and changelog.
