@@ -1,5 +1,5 @@
 /**
- * PHP Source Helpers
+ * PHP Source Templates
  * @file Provide shared PHP string encoding for generated installation files.
  */
 
