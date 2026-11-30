@@ -89,9 +89,9 @@ Configra creates the manifests it needs, so starter files are not a Configra pre
   - WordPress refuses to activate a plugin whose `Requires PHP` is newer than the running PHP, and flags such themes. When Devella creates the DDEV configuration, it passes `--php-version=8.4` to `ddev config`. `ddev config` always writes `php_version` into the file, so an existing value can't be told apart from a user's choice: never change the `php_version` of an existing configuration. When it's below 8.4 and Devella creates a starter, warn that the starter won't activate until the user raises `php_version` or lowers the header's `Requires PHP`.
   - `Requires at least` is the major and minor version of `roots/wordpress` in `composer.lock`, such as `6.8`.
 - Write a child `package.json` or `composer.json` only when Devella adds something to it, such as build scripts.
-- Use the collected namespace or function prefix answers in generated PHP. Pass the same value to Configra as the package's `prefix`, and the slug as its `textDomain`, under `wordpress.packages[<path>]` in the selections, so PHPCS checks the prefix Devella generated instead of one Configra guesses from the directory name.
+- Use the collected namespace or function prefix answers in generated PHP. Configra writes the prefix unchanged into the WordPress coding standard's `prefixes` setting, and it's unverified that the standard accepts both of Devella's forms as written: a function prefix that ends with an underscore, such as `my_plugin_`, and a namespace, such as `CassidyDC\MyPlugin`. Test both, and normalize a form in the mapping if its check fails, for example by dropping the trailing underscore. Pass the same value to Configra as the package's `prefix`, and the slug as its `textDomain`, under `wordpress.packages[<path>]` in the selections, so PHPCS checks the prefix Devella generated instead of one Configra guesses from the directory name.
 - Write starters only into a directory Devella creates in this run or one that is empty. Leave a directory that already holds files untouched, such as a cloned theme, and say that no starter files were added. Within a new directory, create files exclusively, like other generated files.
-- Activate the starter theme and plugin in the WordPress stage when this run installs WordPress, the way default-content cleanup runs today. Never activate them on a rerun, where the active theme and plugins are kept. Activate only starters Devella wrote, not a directory it left untouched, and skip activation with the warning above when the DDEV PHP version is below 8.4. The default theme, when selected, is still installed as a fallback but no longer activated on a fresh install that has a starter theme.
+- Activate the starter theme and plugin in the WordPress stage when this run installs WordPress, the way default-content cleanup runs today. Never activate them on a rerun, where the active theme and plugins are kept. Activate only starters Devella wrote, not a directory it left untouched, and skip activation with the warning above when the DDEV PHP version is below 8.4. The default theme, when selected, is still installed as a fallback. It's activated as today only when no starter theme is activated.
 - Update the wizard hint for the custom theme and plugin questions, which currently says "Creates the directory only; starter files are not included."
 
 ### Git setup
@@ -150,20 +150,20 @@ Add the settings in delivery stage 2 with their prompts hidden, following Part 1
 Changing a setting on rerun:
 
 - Turning tooling off skips the tooling stage. Existing tooling files stay in place.
-- Changing the scope sets up the new target. When a child moves from Site to standalone, Devella removes it from the site's Configra selections through the merged `update` described under [Reruns and failures](#reruns-and-failures), because Devella owns the package entries it created. The removal is required: Configra rejects a selected package that is its own Git repository with `SELECTION_PACKAGE_OUTSIDE_PROJECT`, so the site's `update` would otherwise fail. The rest of the old target's Configra setup stays in place, with a warning. Moving or removing it is not supported in the first version.
+- Changing the scope sets up the new target. When a child moves from Site to standalone, Devella removes it from the site's Configra selections through the merged `update` described under [Merging Devella's changes](#merging-devellas-changes), because Devella owns the package entries it created. The removal is required: Configra rejects a selected package that is its own Git repository with `SELECTION_PACKAGE_OUTSIDE_PROJECT`, so the site's `update` would otherwise fail. The rest of the old target's Configra setup stays in place, with a warning. Moving or removing it is not supported in the first version.
 
 ### Configuration scope
 
 Keep the existing project type and custom directory questions for selecting what Devella scaffolds. The tooling scope selects where Configra runs.
 
-| Devella scope                          | Configra runs | Target                      | Configra project and layout                                                      | Available from                    |
-| -------------------------------------- | ------------- | --------------------------- | -------------------------------------------------------------------------------- | --------------------------------- |
-| Site without children                  | 1             | Devella project root        | `wordpress-site`, default layout, with `languages` that omit PHP                 | Configra 0.1.0                    |
-| Site with a theme, a plugin, or both   | 1             | Devella project root        | `wordpress-site`, default layout, with each child passed as `--package`          | Configra 0.1.0                    |
-| Site with child-local tooling          | 1             | Devella project root        | `wordpress-site` with `--layout nested` and the selected child presets and paths | Configra nested layout            |
-| Standalone plugin                      | 1             | `wp-content/plugins/<slug>` | `wordpress-plugin`                                                               | Configra plugin and theme presets |
-| Standalone theme                       | 1             | `wp-content/themes/<slug>`  | `wordpress-theme`                                                                | Configra plugin and theme presets |
-| Standalone theme and standalone plugin | 2             | Each child directory        | `wordpress-theme` and `wordpress-plugin`                                         | Configra plugin and theme presets |
+| Devella scope                          | Configra runs | Target                      | Configra project and layout                                                     | Available from                    |
+| -------------------------------------- | ------------- | --------------------------- | ------------------------------------------------------------------------------- | --------------------------------- |
+| Site without children                  | 1             | Devella project root        | `wordpress-site`, default layout, with `languages` that omit PHP                | Configra 0.1.0                    |
+| Site with a theme, a plugin, or both   | 1             | Devella project root        | `wordpress-site`, default layout, with each child listed in `packages`          | Configra 0.1.0                    |
+| Site with child-local tooling          | 1             | Devella project root        | `wordpress-site` with `layout: nested` and the selected child presets and paths | Configra nested layout            |
+| Standalone plugin                      | 1             | `wp-content/plugins/<slug>` | `wordpress-plugin`                                                              | Configra plugin and theme presets |
+| Standalone theme                       | 1             | `wp-content/themes/<slug>`  | `wordpress-theme`                                                               | Configra plugin and theme presets |
+| Standalone theme and standalone plugin | 2             | Each child directory        | `wordpress-theme` and `wordpress-plugin`                                        | Configra plugin and theme presets |
 
 Derive child paths from Devella's validated slugs.
 
@@ -171,7 +171,7 @@ Configra rejects a site package that is its own Git repository, with `SELECTION_
 
 The table doesn't cover a mixed setup, such as a standalone theme beside a plugin that stays a site child. Define it when the presets ship. It needs one site run without the standalone child and one run for that child.
 
-For a site without children, pass the preset's `languages` without `php`, which is `["javascript", "css"]`, and no tool list. Configra derives its default tools from the languages, so this leaves out `php-lint`, `phpcs`, and `phpstan` without Devella hard-coding Configra's default tool list, which changes between releases. With PHP in the languages and no `--package`, Configra stops with `SELECTION_PHP_NEEDS_PACKAGE`, because those tools check only selected packages.
+For a site without children, pass the preset's `languages` without `php`, which is `["javascript", "css"]`, and no tool list. Configra derives its default tools from the languages, so this leaves out `php-lint`, `phpcs`, and `phpstan` without Devella hard-coding Configra's default tool list, which changes between releases. With PHP in the languages and no packages, Configra stops with `SELECTION_PHP_NEEDS_PACKAGE`, because those tools check only selected packages.
 
 The `wordpress-site` preset already leaves the root PHP files, the configured core directory (default `wordpress/`), uploads, logs, and third-party themes and plugins out of every check, so Devella passes no exclusions. Its PHP tools and hook globs cover only the selected packages, and Prettier's root glob is `*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}`.
 
@@ -220,23 +220,72 @@ Read these minimums from `configra --version --json` once Configra reports them,
 
 ### Reruns and failures
 
-- On rerun, use `update` when the target has `.configra/config.json` and `init` otherwise, because `init` stops when that file exists. `.configra/config.json` is the only Configra file Devella reads. It never reads `.configra/state.json`. If that file's `project` isn't the preset Devella would use for the target, stop the tooling stage with a message that names the preset, and leave the file alone.
-- Record the tooling-relevant settings under `tooling.applied` in Devella's saved configuration after each successful tooling run, keyed by target, to detect a change on the next run. They are the scope, the children with their prefix and text domain, and the commit-message mode. `tooling.applied` is a known section that the wizard never asks about. Never delete it when a run fails, because the merge below needs it to tell Devella's packages from the user's. Instead, set `tooling.pending` for the target before a tooling run starts and clear it when the run succeeds. A failed or interrupted run leaves it set, so the next run installs again. These are extra writes to `devella-config.json`, after the save before preflight, and none of them creates the numbered backup used when the user starts over.
-- When those settings haven't changed since the recorded run and `tooling.pending` isn't set, install from the lock files instead of passing `--install`. With `--install`, Configra runs `composer update` on its tools whenever PHP tools are selected, and Composer always updates the named packages fully, so every rerun could upgrade the tools in `composer.lock`.
-  - Devella's Composer stage has already installed the locked PHP tools with `composer install`.
-  - When the target has no `node_modules`, such as on a fresh clone, run `npm ci --ignore-scripts` there if it has a `package-lock.json`, and pass `--install` otherwise.
-  - Then run `update --cwd <target> --json`, plus `--install-hooks` when hooks are on, and let the saved `.configra/config.json` decide.
-  - If the response's `commands` list has an `install` command with `approved: false`, a manifest changed, for example after a Devella release moved the Configra range. Run `update` again with `--install`, so the installed dependencies and the lock files match the manifests.
-- Pass `--install` when the settings changed, when `tooling.pending` is set, or when no successful run is recorded for the target. A change to the hooks answer alone doesn't count. It only adds or drops `--install-hooks`.
-- When they changed, such as a theme or plugin added or removed in Devella, don't pass Devella's own selections: `update --config <file>` uses the file in place of the saved selections, which would drop the user's Configra changes. Instead, read the target's `.configra/config.json`, change only what Devella owns, identified by the settings Devella recorded after its last successful tooling run, so any other package in the selections is the user's, write the result to the temporary file, and pass it with `--config`. Devella owns the packages it created, their `wordpress.packages` prefix and text domain, the `commitMessages` mode when its wizard answer changes, and PHP support. The first package added puts `php` in `languages` and `php-lint`, `phpcs`, and `phpstan` in the saved tool list, and removing the last package takes them out. Configra saves its language and tool lists explicitly, so they don't follow the defaults after `init`. Keep packages and settings the user added through Configra.
-- Configra's `.configra/config.json` carries a versioned `$schema` URL. When a Devella release moves the pinned Configra range, the next run that has another change rewrites that URL; a run with no other change reports no changes and exits 0. Expect that one-line diff in site repositories.
-- Report configuration conflicts, dependency failures, and hook failures separately. Devella does not pass `--on-conflict`, so conflicts stop the run with exit code `2`, and Devella reports the affected files from the JSON result.
-  - In a terminal, ask "Resolve the conflicts now?" On yes, rerun the same `init` or `update` command with the same selections file and the same `--install` and `--install-hooks` flags, without `--json` and with the terminal attached, so Configra prompts for each conflict. That run prints no JSON document, so Devella relies on its exit code alone. Keep the selections file until that run ends.
-  - On no, or outside a terminal, tell the user to rerun `devella install` in a terminal, which reaches the same conflict and offers to resolve it.
-  - Don't print a Configra command for a conflict. The selections file is gone by then, and a plain `update` reads Configra's saved config without Devella's pending changes, so it wouldn't reach the same conflict. After a conflict on `init`, `.configra/config.json` doesn't exist yet, so `update` would fail with `UPDATE_CONFIG_MISSING`.
-- Configra writes `composer.json` before installing, so a failed npm or Composer install can leave the new PHP tools missing from `composer.lock`. When Configra reports a dependency failure, print the retry command, `npx @cassidydc/configra@<bundled version> update --install`, to run in the affected target right away, and say to rerun `devella install` afterwards, which activates the hooks and records the successful run. The command names the package and the bundled version, such as `@cassidydc/configra@0.1.0`. If the user reruns Devella instead, the Composer stage's `composer install` then stops before the tooling stage, with exit code 4. When `composer install` exits with 4 in a project that has `.configra/config.json`, say that a previous tooling install didn't finish and print the same retry command. Configra's scoped `composer update` adds the tools to the lock without changing the locked WordPress version. Devella doesn't repair the lock itself, because that would mean deciding which Composer packages belong to Configra. Any other Composer failure is reported as before.
+#### Choosing `init` or `update`
+
+- Use `update` when the target has `.configra/config.json` and `init` otherwise, because `init` stops when that file exists.
+- `.configra/config.json` is the only Configra file Devella reads. It never reads `.configra/state.json`.
+- If that file's `project` isn't the preset Devella would use for the target, stop the tooling stage with a message that names the preset, and leave the file alone.
+
+#### The applied record
+
+- After each successful tooling run, record the tooling-relevant settings under `tooling.applied` in Devella's saved configuration, keyed by target. They are the scope, the children with their prefix and text domain, and the commit-message mode. The next run compares against them to detect a change.
+- `tooling.applied` is a known section that the wizard never asks about.
+- Never delete the record when a run fails, because the merge below needs it to tell Devella's packages from the user's.
+- Set `tooling.pending` for the target before a tooling run starts and clear it when the run succeeds. A failed or interrupted run leaves it set, so the next run installs again.
+- These are extra writes to `devella-config.json`, after the save before preflight. None of them creates the numbered backup used when the user starts over.
+
+#### Installing on reruns
+
+Pass `--install` when the settings changed, when `tooling.pending` is set, or when no successful run is recorded for the target. A change to the hooks answer alone doesn't count. It only adds or drops `--install-hooks`.
+
+Otherwise, install from the lock files instead of passing `--install`. With `--install`, Configra runs `composer update` on its tools whenever PHP tools are selected, and Composer always updates the named packages fully, so every rerun could upgrade the tools in `composer.lock`.
+
+1. Devella's Composer stage has already installed the locked PHP tools with `composer install`.
+2. When the target has no `node_modules`, such as on a fresh clone, run `npm ci --ignore-scripts` there if it has a `package-lock.json`, and pass `--install` otherwise.
+3. Run `update --cwd <target> --json`, plus `--install-hooks` when hooks are on, and let the saved `.configra/config.json` decide.
+4. If the response's `commands` list has an `install` command with `approved: false`, a manifest changed, for example after a Devella release moved the Configra range. Run `update` again with `--install`, so the installed dependencies and the lock files match the manifests.
+
+Configra's `.configra/config.json` carries a versioned `$schema` URL. When a Devella release moves the pinned Configra range, the next run that has another change rewrites that URL. A run with no other change reports no changes and exits 0. Expect that one-line diff in site repositories.
+
+#### Merging Devella's changes
+
+When the settings changed, such as a theme or plugin added or removed in Devella, don't pass Devella's own selections. `update --config <file>` uses the file in place of the saved selections, which would drop the user's Configra changes. Instead:
+
+1. Read the target's `.configra/config.json`.
+2. Change only what Devella owns. The `tooling.applied` record identifies it, so any other package in the selections is the user's.
+3. Write the result to the temporary file and pass it with `--config`.
+
+Devella owns:
+
+- The packages it created, and their `wordpress.packages` prefix and text domain.
+- The `commitMessages` mode, when its wizard answer changes.
+- PHP support. The first package added puts `php` in `languages` and `php-lint`, `phpcs`, and `phpstan` in the saved tool list, and removing the last package takes them out. Configra saves its language and tool lists explicitly, so they don't follow the defaults after `init`.
+
+Keep everything else: packages and settings the user added through Configra, and fields Configra maintains itself, such as its saved list of nested repositories.
+
+#### Conflicts
+
+Devella does not pass `--on-conflict`, so a conflict stops the run with exit code `2`, and Devella reports the affected files from the JSON result.
+
+- In a terminal, ask "Resolve the conflicts now?" On yes, rerun the same `init` or `update` command with the same selections file and the same `--install` and `--install-hooks` flags, without `--json` and with the terminal attached, so Configra prompts for each conflict. That run prints no JSON document, so Devella relies on its exit code alone. Keep the selections file until that run ends.
+- On no, or outside a terminal, tell the user to rerun `devella install` in a terminal, which reaches the same conflict and offers to resolve it.
+- Don't print a Configra command for a conflict. The selections file is gone by then, and a plain `update` reads Configra's saved config without Devella's pending changes, so it wouldn't reach the same conflict. After a conflict on `init`, `.configra/config.json` doesn't exist yet, so `update` would fail with `UPDATE_CONFIG_MISSING`.
+
+#### Dependency failures
+
+Configra writes `composer.json` before installing, so a failed npm or Composer install can leave the new PHP tools missing from `composer.lock`.
+
+- When Configra reports a dependency failure, print the retry command, `npx @cassidydc/configra@<bundled version> update --install`, to run in the affected target right away. Say to rerun `devella install` afterwards, which activates the hooks and records the successful run. The command names the package and the bundled version, such as `@cassidydc/configra@0.1.0`.
+- If the user reruns Devella instead, the Composer stage's `composer install` stops before the tooling stage, with exit code 4. When that happens in a project that has `.configra/config.json`, say that a previous tooling install didn't finish and print the same retry command. Any other Composer failure is reported as before.
+- Configra's scoped `composer update` adds the tools to the lock without changing the locked WordPress version. Devella doesn't repair the lock itself, because that would mean deciding which Composer packages belong to Configra.
+
+#### Reporting and retrying
+
+- Report configuration conflicts, dependency failures, and hook failures separately.
 - When WordPress succeeds and tooling fails, print the WordPress success, the tooling error, the site URL, and `ddev launch` as the way to open the site. Skip the final "all finished" message, don't open the admin dashboard, and exit with status 1. An interruption during tooling still exits with 130.
-- After a configuration conflict or hook failure, retrying tooling is an ordinary rerun: continue the saved configuration, and the existing rerun safeguards skip completed WordPress work before the tooling stage runs again. After a dependency failure, use the printed Configra retry command first, because an ordinary rerun stops in the Composer stage. No resume checkpoint is added.
+- After a configuration conflict or hook failure, retrying tooling is an ordinary rerun: continue the saved configuration, and the existing rerun safeguards skip completed WordPress work before the tooling stage runs again.
+- After a dependency failure, use the printed Configra retry command first, because an ordinary rerun stops in the Composer stage.
+- No resume checkpoint is added.
 
 ### Configra dependencies
 
@@ -269,7 +318,7 @@ Devella v3 requires Node 24.15 or later to match Configra.
 Unit tests, with a fake command runner instead of running Configra:
 
 - Mapping settings and scope to Configra configuration for every row of the scope table, including `languages` without PHP for a site without children, the `commitMessages` answer, and a child with its own Git repository left out with a notice. Validate every generated selections file against Configra's config schema.
-- Command construction for `init` and `update`, temporary file creation, and cleanup. Cover `update` without `--config` when tooling-relevant settings didn't change, and with merged selections when they did: adding the first child, removing the last child, and a user-set line width and user-added package surviving the merge. Cover the `--install` flag: passed on `init`, on changed settings, when `tooling.pending` is set, and when no successful run is recorded, and left out on an unchanged rerun, with `npm ci --ignore-scripts` run when `node_modules` is missing, a second `update` with `--install` when the response lists an unapproved install command, and a hooks-only change adding `--install-hooks` without `--install`.
+- Command construction for `init` and `update`, temporary file creation, and cleanup. Cover `update` without `--config` when tooling-relevant settings didn't change, and with merged selections when they did: adding the first child, removing the last child, and a user-set line width, a user-added package, and Configra's saved list of nested repositories surviving the merge. Cover the `--install` flag: passed on `init`, on changed settings, when `tooling.pending` is set, and when no successful run is recorded, and left out on an unchanged rerun, with `npm ci --ignore-scripts` run when `node_modules` is missing, a second `update` with `--install` when the response lists an unapproved install command, and a hooks-only change adding `--install-hooks` without `--install`.
 - An existing `.configra/config.json` with another preset stopping the tooling stage and staying untouched.
 - Conflict handling for `init` and `update`: the replay prompt, the replay reusing the same selections file and flags without `--json`, and the instruction to rerun Devella on no or outside a terminal.
 - The retry command printed right after a dependency failure, with the bundled version and the instruction to rerun Devella, and the outdated-lock message on the next run.
@@ -281,13 +330,13 @@ Unit tests, with a fake command runner instead of running Configra:
 - Starter and Git stages with temporary directories, including reruns that preserve existing files and repositories, a populated directory left without starters, the site `.gitignore` entry for standalone children, header values from `composer.lock`, the prefix and text domain passed to Configra, Git root detection for a child inside the site repository, a project inside a larger repository left uninitialized with hooks unavailable, and an existing `.gitignore` extended without losing lines.
 - Reruns that turn tooling off or change the scope, including removing a child that moved to standalone from the site's selections.
 - The `tooling.applied` record and the `tooling.pending` flag: the record written per target after tooling succeeds and kept after a failure, the flag set before a run and cleared on success, and neither prompted for nor creating a numbered backup. Cover a child removed in a run that fails and still removed from the selections on the next run.
-- Starter activation: on a fresh install only, skipped on a rerun, for an untouched directory, and when the DDEV PHP version is below 8.4.
+- Starter activation: on a fresh install only, skipped on a rerun, for an untouched directory, and when the DDEV PHP version is below 8.4, with the default theme activated when the starter theme isn't.
 - Stage ordering, including the dashboard opening last, the dashboard staying closed and the final message skipped when tooling fails, exit 1 when tooling fails after WordPress succeeds, and exit 130 when tooling is interrupted after WordPress succeeds.
 
 Integration tests:
 
 - Before Configra 0.1.0 is published, build and pack both repositories, install both tarballs in a clean consumer project, and invoke Configra through the installed Devella package. This exercises Configra's `exports`, `bin`, schemas, and shipped assets while either package can still change. Run it locally, or in a CI job that checks out both repositories, because the regular `test:package` check installs from the registry. After publication, keep a smoke test that installs both from the registry.
-- Verify that a fresh install activates the starter theme and plugin, that a rerun leaves the active theme and plugins alone, and that the generated checks pass on both starters.
+- Verify that a fresh install activates the starter theme and plugin, that a rerun leaves the active theme and plugins alone, and that the generated checks pass on both starters in each naming style, namespace and function prefix.
 - Verify site-only and site-with-children setups now, and standalone theme, standalone plugin, both standalone, and child-local tooling setups once Configra supports them. Confirm that files, dependencies, and hooks land at the selected boundaries.
 - Confirm that an unchanged rerun leaves `composer.lock` and `package-lock.json` unchanged.
 - Exercise a rerun, a configuration conflict on `init` and on `update`, and a dependency install failure followed by the printed retry. Confirm that WordPress and tooling outcomes are reported separately, that the retry adds the tools to `composer.lock`, and that the locked WordPress version is unchanged.
