@@ -200,7 +200,7 @@ Read these minimums from `configra --version --json` once Configra reports them,
 
 - On rerun, use `update` when the target has `.configra/config.json` and `init` otherwise. `init` stops when that file exists, so checking for it is the only state Devella reads.
 - When Devella's tooling-relevant settings haven't changed since the last successful tooling run, run `update --cwd <target> --json --install`, plus `--install-hooks` when hooks are on, and let the saved `.configra/config.json` decide. Record those settings in Devella's saved configuration after each successful tooling run to detect a change. This is a second write to `devella-config.json`, after the save before preflight. It happens only when tooling succeeds and never creates the numbered backup used when the user starts over.
-- When they changed, such as a theme or plugin added or removed in Devella, don't pass Devella's own selections: `update --config <file>` uses the file in place of the saved selections, which would drop the user's Configra changes. Instead, read the target's `.configra/config.json`, change only what Devella owns, write the result to the temporary file, and pass it with `--config`. Devella owns the packages it created, their `wordpress.packages` prefix and text domain, and the PHP tools that the first added child restores and the last removed child drops. Keep packages and settings the user added through Configra.
+- When they changed, such as a theme or plugin added or removed in Devella, don't pass Devella's own selections: `update --config <file>` uses the file in place of the saved selections, which would drop the user's Configra changes. Instead, read the target's `.configra/config.json`, change only what Devella owns, identified by the settings Devella recorded after its last successful tooling run, so any other package in the selections is the user's, write the result to the temporary file, and pass it with `--config`. Devella owns the packages it created, their `wordpress.packages` prefix and text domain, and the PHP tools that the first added child restores and the last removed child drops. Keep packages and settings the user added through Configra.
 - Configra's `.configra/config.json` carries a versioned `$schema` URL. When a Devella release moves the pinned Configra range, the next run that has another change rewrites that URL; a run with no other change reports no changes and exits 0. Expect that one-line diff in site repositories.
 - Report configuration conflicts, dependency failures, and hook failures separately. Devella does not pass `--on-conflict`, so conflicts stop the run with exit code `2`, and Devella reports the affected files from the JSON result.
   - **Conflict on `init`:** `.configra/config.json` doesn't exist yet, so `update` would fail with `UPDATE_CONFIG_MISSING`. In a terminal, ask "Resolve the conflicts now?" On yes, rerun `init` with the same selections, rebuilt from Devella's saved settings, and the same `--install` and `--install-hooks` flags, without `--json` and with the terminal attached, so Configra prompts for each conflict. That run prints no JSON document, so Devella relies on its exit code alone. On no, or outside a terminal, print the equivalent `init` command.
@@ -249,6 +249,7 @@ Unit tests, with a fake command runner instead of running Configra:
 - DDEV `php_version` written for a new project, kept with a warning when a rerun finds a lower user-set version, and a Prettier-formatted `composer.json` and `devella-config.json` left unchanged by a rerun.
 - Starter and Git stages with temporary directories, including reruns that preserve existing files and repositories, the site `.gitignore` entry for standalone children, header values from `composer.lock`, the prefix and text domain passed to Configra, and Git root detection for a child inside the site repository.
 - Settings migration from the deferred `devConfig` keys, including a standalone preference running as Site, and reruns that turn tooling off or change the scope, including removing a child that moved to standalone from the site's selections.
+- The record of the last successful tooling settings: written only after tooling succeeds, and never creating a numbered backup.
 - Stage ordering, including the dashboard opening last, exit 1 when tooling fails after WordPress succeeds, and exit 130 when tooling is interrupted after WordPress succeeds.
 
 Integration tests:
@@ -264,7 +265,7 @@ Implement in reviewable stages with a commit after each. All stages can land bef
 
 1. Node 24.15 requirement.
 2. Wizard settings and migration.
-3. Starter files and the DDEV `php_version` setting, with formatting-preserving JSON writes.
+3. Starter files, the DDEV `php_version` setting with its DDEV 1.24 preflight check, and formatting-preserving JSON writes.
 4. Git setup.
 5. Tooling stage, preflight checks, and dashboard move, built against a packed or linked Configra.
 6. Integration tests against packed tarballs of both packages before Configra 0.1.0 is published, then a registry smoke test after.
