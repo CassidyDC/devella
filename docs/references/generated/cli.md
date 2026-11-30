@@ -50,8 +50,7 @@ wp-content/
   plugins/
   themes/
   logs/                      # When debug logging uses the default path
-  docs/dev/                  # Optional
-  docs/reference/            # Optional
+  docs/TODO.md               # Optional
 composer.json
 composer.lock
 devella-config.json
