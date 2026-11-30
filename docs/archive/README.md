@@ -5,4 +5,4 @@ These files are retained as reference material. They describe earlier implementa
 - [v2.4.0](v2.4.0/) contains the previous shell installer and its supporting files.
 - [CLI design notes](cli-design/) contain early prompt, API, filesystem, dependency, and installation sketches, including features that remain deferred.
 
-Use the current [CLI reference](../cli.md) and [architecture](../architecture.md) for supported behavior.
+Use the current [CLI reference](../references/generated/cli.md) and [architecture](../references/generated/architecture.md) for supported behavior.
