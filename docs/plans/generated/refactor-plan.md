@@ -353,6 +353,15 @@ Devella v3 requires Node 24.15 or later to match Configra.
 
 ### Testing
 
+Where each group of tests runs, under the [execution rules](#execution-rules):
+
+| Tests                                                                                                     | Where                                                            |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Unit tests, linting, and formatting checks, which install nothing                                         | The development Mac                                              |
+| `npm run test:package` and the packed-tarball tests that need no Docker                                   | Both Tart VMs                                                    |
+| Full installs with Docker, DDEV, WordPress, and Configra                                                  | The Ubuntu VM, and the Mac's own Docker in a throwaway directory |
+| A conflict replay in a real terminal, and checks that need a desktop, such as the admin dashboard opening | The Ubuntu VM, with a desktop when the check needs one           |
+
 Unit tests, with a fake command runner instead of running Configra:
 
 - Mapping settings and scope to Configra configuration for every row of the scope table, including no `languages` or tool override for a site without children, the `commitMessages` answer, and a child with its own Git repository left out with a notice. Validate every generated selections file against Configra's config schema, `@cassidydc/configra/schemas/config.v1.json`.
@@ -377,7 +386,7 @@ Unit tests, with a fake command runner instead of running Configra:
 - Starter activation: on a fresh install only, skipped on a rerun, for an untouched directory, and when the DDEV PHP version is below 8.4, with the default theme activated when the starter theme isn't.
 - Stage ordering, including the dashboard opening last, the dashboard staying closed and the final message skipped when tooling fails, exit 1 when tooling fails after WordPress succeeds, and exit 130 when tooling is interrupted after WordPress succeeds.
 
-Integration tests:
+Integration tests, which install packages and so never run on the Mac outside the full-install exception:
 
 - Before Configra 0.1.0 is published, build and pack both repositories, install both tarballs in a clean consumer project, and invoke Configra through the installed Devella package. This exercises Configra's `exports`, `bin`, schemas, and shipped assets while either package can still change. Run it locally, or in a CI job that checks out both repositories, because the regular `test:package` check installs from the registry. The test takes the path of a Configra tarball as an input, so Configra's milestone L can run it against its release candidate. After publication, keep a smoke test that installs both from the registry.
 - Verify that a fresh install activates the starter theme and plugin, that a rerun leaves the active theme and plugins alone, and that the generated checks pass on both starters in each naming style, namespace and function prefix.
@@ -386,14 +395,65 @@ Integration tests:
 - Confirm that an unchanged rerun, which passes `--install`, leaves `composer.lock` and `package-lock.json` unchanged.
 - Exercise a rerun, a configuration conflict on `init` and on `update`, and a dependency install failure followed by the printed retry. Confirm that WordPress and tooling outcomes are reported separately, that the retry adds the tools to `composer.lock`, and that the locked WordPress version is unchanged.
 
+### Execution rules
+
+The owner set these rules on 2026-12-01. Configra's plan carries the same rules as of its commit `0348f40`.
+
+#### Start and pacing
+
+- Don't start any stage until the owner says to.
+- Once started, work through the stages continuously, without stopping for review. Stop only for a blocker that needs the owner's decision and would take a lot of work to undo if the guess were wrong. Otherwise decide, record the decision under [Decisions](#part-2-decisions) in the same commit, and continue.
+- Stage 5 still waits for Configra at or after its milestone J.
+- Don't publish to npm. Hand the release to the owner.
+
+#### Local checks before every push
+
+- On the development Mac, run only the checks that install nothing: `npm test`, `npm run check`, `npm run lint:docs`, and `npm run lint:scripts`.
+- Run everything that installs packages and runs their code in Tart VMs, never on the Mac. That covers `npm run test:package`, the packed-tarball integration tests, and any real run of Configra, which installs npm and Composer packages in its target.
+- Use a fresh macOS Tart VM and a fresh Ubuntu Tart VM for each run, and delete both afterwards.
+- Run anything that controls a desktop or needs a real interactive terminal in a Tart VM too, such as a conflict replay in a real terminal or checking that the admin dashboard opens.
+- Push only when these checks pass.
+
+#### Full installs with Docker and DDEV
+
+- A macOS Tart VM can't run Docker, because macOS guests have no nested virtualization. An Ubuntu Tart VM can.
+- Run the full-install tests, with Docker, DDEV, WordPress, and Configra, in the Ubuntu VM.
+- Also run them on the development Mac's own Docker, to cover macOS. This is the one exception the owner approved to keeping installs off the Mac. Use a throwaway project directory, and remove the DDEV project and the directory afterwards.
+- In the macOS VM, run only the package and tarball tests that need no Docker.
+- Never control the desktop on the Mac. A check that needs both a desktop and Docker runs in an Ubuntu VM with a desktop.
+
+#### The VM script
+
+- Add a script, `npm run test:vm`, in stage 1, because `npm run test:package` already installs packages. It clones a macOS and an Ubuntu Tart base image, copies the working tree into each clone, installs what the tests need, runs the tests, and deletes the clones. Node.js 24.15 goes into both VMs, and Docker, DDEV, PHP, and Composer into the Ubuntu VM.
+- Tart 2.42.0 is installed. The base images already on the machine are `ghcr.io/cirruslabs/macos-sequoia-base` and `ghcr.io/cirruslabs/macos-tahoe-base`. No Ubuntu image has been pulled yet.
+- The machine has other projects' VMs: `avendary-test`, `muxary-sequoia`, `muxary-tahoe`, and `statumo-test`. Never start, change, or delete a VM the script didn't create.
+- Configra's milestone A adds its own `npm run test:vm`, and its milestone L runs Devella's packed-tarball tests against Configra's release candidate. Keep the stage 6 test runnable inside the VM script, with a Configra tarball path as its input.
+- List the script in `AGENTS.md` when it lands, with the rule that install tests never run on the Mac outside the full-install exception.
+
+#### GitHub Actions
+
+- Keep `check.yml` as a second check after the local one. The repository is public and the workflow uses a standard runner, so GitHub doesn't bill for it. Don't add larger runners.
+- The cross-repository integration test runs locally in the VMs. A CI job for it is optional.
+
 ### Delivery
 
 Implement in reviewable stages with a commit after each. Stages 1 to 6 can land before Configra 0.1.0 is published. CI stays green because `package.json` doesn't declare Configra until stage 7. Finish stage 6 by Configra's milestone L, whose launch gates run it. Update `CHANGELOG.md`, the CLI reference, the architecture document, and the summary of changes in `changes.md` in the stage that changes the behavior they describe.
 
-1. Node 24.15 requirement, including the check at the start of `install` and the CI matrix.
+1. Node 24.15 requirement, including the check at the start of `install` and the CI matrix, and the `npm run test:vm` script, listed in `AGENTS.md`.
 2. Wizard settings and validation, with the new prompts hidden.
 3. Starter files, the DDEV `php_version` setting with its DDEV 1.24 preflight check, and formatting-preserving JSON writes.
 4. Git setup with its Git 2.0 preflight check, which turns on the Git question, and saving `devella-config.json` without the administrator's username and email.
 5. Tooling stage, the runner's two additions, preflight checks, the Prettier formatting pass, and dashboard move, with Configra found through the injectable resolver and no dependency entry yet. Build it against Configra at or after its milestone J. It turns on the tooling questions, which show only when Configra can be found.
 6. Integration tests against packed tarballs of both packages, taking the Configra tarball's path as an input, run locally or in a job that checks out both repositories.
 7. After Configra 0.1.0 is published: add `@cassidydc/configra` at `~0.1.0` to `dependencies`, read the schemas from the installed package instead of the fixture copy, add the registry smoke test, and update the README for the tooling setup.
+
+### Part 2 decisions
+
+Recorded on 2026-12-01 by the owner. Add later decisions here, dated, in the commit that makes them.
+
+- **Start.** No stage starts until the owner says to. After that, the stages run continuously, and only a costly-to-undo blocker that needs the owner stops them.
+- **Release.** Agents don't publish to npm. The owner does.
+- **Local checks.** Checks that install nothing run on the development Mac. Everything that installs packages and runs their code, controls a desktop, or needs a real terminal runs in fresh Tart VMs that are deleted after each run. Push only after these checks pass.
+- **Full installs.** Run them in the Ubuntu VM and, as the one approved exception, on the Mac's own Docker in a throwaway directory. macOS Tart VMs can't run Docker.
+- **VM safety.** The VM script touches only the VMs it creates.
+- **CI.** Keep `check.yml` on a standard runner as a second check. The repository is public, so it isn't billed. Don't add larger runners, and keep a CI job for the cross-repository test optional.
