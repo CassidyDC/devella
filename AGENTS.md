@@ -5,6 +5,7 @@
 - Finish each task or feature by committing its completed changes.
 - Match the existing commit message style and formatting; use a plain, sentence-case imperative subject without adding prefixes or changing the format.
 - When relevant, document completed tasks or features in `CHANGELOG.md` and/or `README.md`.
+- [configra-integration-plan.md](docs/plans/generated/configra-integration-plan.md) is the working plan. Follow its execution rules, start a stage only when the owner says to, and keep the plan current: check off each stage and record each decision in the commit that makes it.
 
 ## Code Spacing Rules
 
