@@ -57,7 +57,7 @@ docs/
 
 ## Part 2: Configra integration
 
-**Status:** Not started. Delivery stages 1–4 don't use Configra and can start now. Stages 5 and 6 are built against a packed or linked Configra at or after its milestone J, where the behavior Devella relies on is in place, without declaring it in `package.json`. They should be finished by Configra's milestone L, whose launch gates run Devella's tarball tests. Stage 7 adds the dependency and releases after Configra 0.1.0 is on npm.
+**Status:** Not started. Delivery stages 1–4 don't use Configra and can start now. Stages 5 and 6 are built against a packed Configra at or after its milestone J, run only inside the VM script, where the behavior Devella relies on is in place, without declaring it in `package.json`. They should be finished by Configra's milestone L, whose launch gates run Devella's tarball tests. Stage 7 adds the dependency and releases after Configra 0.1.0 is on npm.
 
 ### Summary
 
@@ -147,7 +147,7 @@ Validate these fields on continue like other known fields. The previously hidden
 
 Add the settings in delivery stage 2 with their prompts hidden, following Part 1's rule to hide prompts the installer doesn't act on yet. Stage 4 turns on the Git question, and stage 5 turns on the tooling questions.
 
-Show the tooling questions only when Devella can find Configra. Give the wizard that fact as an input, like the Git lookup. Until stage 7 declares the dependency, Configra is found only when it's linked or packed alongside, so a default install on the branch still works without it. After stage 7 it's always found. When it isn't found, skip the tooling stage and its preflight checks.
+Show the tooling questions only when Devella can find Configra. Give the wizard that fact as an input, like the Git lookup. Until stage 7 declares the dependency, Configra is found only inside the VM script, which installs a packed Configra beside Devella, so a default install on the branch still works without it. After stage 7 it's always found. When it isn't found, skip the tooling stage and its preflight checks.
 
 Changing a setting on rerun:
 
@@ -204,7 +204,7 @@ A fresh site would also fail its own checks. Configra's pre-commit hook runs `pr
 
 1. Add a `src/install/tooling.js` stage after WordPress setup and before the completion messages. Running after WordPress means a tooling failure never blocks a working site.
 2. Move opening the WordPress admin dashboard (`ddev launch wp-admin/`) from the WordPress stage to the end of the installer, after tooling and the completion messages. When tooling fails, don't open it.
-3. Resolve Configra's installed entry through `@cassidydc/configra/package.json` and its `bin` field. Invoke it with `process.execPath` and the shared subprocess runner. Make the resolver an injectable dependency of the tooling stage, like `runCommand`, so unit tests can replace it and runs before publication can use a packed or linked Configra. The runner needs two things it doesn't do today, because it pipes the child's stdout and stderr in every mode:
+3. Resolve Configra's installed entry through `@cassidydc/configra/package.json` and its `bin` field. Invoke it with `process.execPath` and the shared subprocess runner. Make the resolver an injectable dependency of the tooling stage, like `runCommand`, so unit tests can replace it and the VM script can point it at a packed Configra before publication. Never link Configra into the development Mac's checkout: that would make real Configra runs happen on the Mac, which the [execution rules](#execution-rules) keep in the VMs. The runner needs two things it doesn't do today, because it pipes the child's stdout and stderr in every mode:
    - For `--json` runs, capture stdout without echoing it, and stream stderr live, so the user sees npm and Composer progress but never the JSON document.
    - Add an `inherit` mode that hands stdin, stdout, and stderr straight to the child. Only the conflict replay uses it. Configra prompts only when both its stdin and its stdout are terminals, so through a piped stdout it would skip the prompts and exit with 2 again. Ctrl+C then reaches both processes, and Devella registers no handler of its own, so it would stop before reading the child's exit code. While an `inherit` run is in progress, Devella ignores the interrupt itself and lets the child decide, then removes that handler when the child exits.
 4. On the first run for a target, write the selections to a temporary JSON file in the system temp directory, pass `init --cwd <target> --config <file> --json --install`, and delete the file afterwards. The file is a Configra config document: it carries the config schema `version`, currently `1`, the `project`, and only fields from Configra's published config schema, `@cassidydc/configra/schemas/config.v1.json`. It leaves out `$schema`, which Configra writes itself and which keeps pointing at the file's path on unpkg, `dist/schemas/config.v1.json`. It never contains the administrator password. After `init`, Configra's saved `.configra/config.json` is the source of truth for tooling selections.
@@ -388,7 +388,7 @@ Unit tests, with a fake command runner instead of running Configra:
 
 Integration tests, which install packages and so never run on the Mac outside the full-install exception:
 
-- Before Configra 0.1.0 is published, build and pack both repositories, install both tarballs in a clean consumer project, and invoke Configra through the installed Devella package. This exercises Configra's `exports`, `bin`, schemas, and shipped assets while either package can still change. Run it locally, or in a CI job that checks out both repositories, because the regular `test:package` check installs from the registry. The test takes the path of a Configra tarball as an input, so Configra's milestone L can run it against its release candidate. After publication, keep a smoke test that installs both from the registry.
+- Before Configra 0.1.0 is published, build and pack both repositories, install both tarballs in a clean consumer project, and invoke Configra through the installed Devella package. This exercises Configra's `exports`, `bin`, schemas, and shipped assets while either package can still change. Run it inside the VM script, which takes the path of a Configra tarball as an input. Produce that tarball with `npm pack` in Configra's repository. Configra's milestone L runs the same test against its release candidate. A CI job that checks out both repositories is optional. After publication, keep a smoke test that installs both packages from the registry, in the VM script and in `check.yml`, which already runs `test:package` on a standard runner.
 - Verify that a fresh install activates the starter theme and plugin, that a rerun leaves the active theme and plugins alone, and that the generated checks pass on both starters in each naming style, namespace and function prefix.
 - Verify site-only and site-with-children setups now, and standalone theme, standalone plugin, both standalone, and child-local tooling setups once Configra supports them. Confirm that files, dependencies, and hooks land at the selected boundaries.
 - Fresh-install acceptance: `npm run lint` and `npm run format:check` pass at the site root, and a first commit of every file goes through the activated hooks, without the user changing anything.
@@ -403,7 +403,7 @@ The owner set these rules on 2026-12-01. Configra's plan carries the same rules 
 
 - Don't start any stage until the owner says to.
 - Once started, work through the stages continuously, without stopping for review. Stop only for a blocker that needs the owner's decision and would take a lot of work to undo if the guess were wrong. Otherwise decide, record the decision under [Decisions](#part-2-decisions) in the same commit, and continue.
-- Stage 5 still waits for Configra at or after its milestone J.
+- Stage 5 still waits for Configra at or after its milestone J. If stage 4 is done first, stop and tell the owner. Waiting for Configra isn't a decision to make alone.
 - Don't publish to npm. Hand the release to the owner.
 
 #### Local checks before every push
@@ -418,15 +418,21 @@ The owner set these rules on 2026-12-01. Configra's plan carries the same rules 
 
 - A macOS Tart VM can't run Docker, because macOS guests have no nested virtualization. An Ubuntu Tart VM can.
 - Run the full-install tests, with Docker, DDEV, WordPress, and Configra, in the Ubuntu VM.
-- Also run them on the development Mac's own Docker, to cover macOS. This is the one exception the owner approved to keeping installs off the Mac. Use a throwaway project directory, and remove the DDEV project and the directory afterwards.
+- Also run them on the development Mac's own Docker, to cover macOS. This is the one exception the owner approved to keeping installs off the Mac. Use a throwaway project directory and a DDEV project name with a random suffix, so it can't collide with a real project. Afterwards, even when a test fails, run `ddev delete --omit-snapshot --yes` on that project and remove the directory.
 - In the macOS VM, run only the package and tarball tests that need no Docker.
 - Never control the desktop on the Mac. A check that needs both a desktop and Docker runs in an Ubuntu VM with a desktop.
 
 #### The VM script
 
 - Add a script, `npm run test:vm`, in stage 1, because `npm run test:package` already installs packages. It clones a macOS and an Ubuntu Tart base image, copies the working tree into each clone, installs what the tests need, runs the tests, and deletes the clones. Node.js 24.15 goes into both VMs, and Docker, DDEV, PHP, and Composer into the Ubuntu VM.
+- Clone the macOS VM from `ghcr.io/cirruslabs/macos-tahoe-base`.
+- Copy the working tree without `node_modules`, and run `npm ci` inside each VM, because packages installed on the Mac don't carry over.
+- Accept an optional Configra tarball path. When it's given, install that tarball beside the packed Devella and run the stage 6 tests. The tarball comes from `npm pack` in Configra's repository.
 - Tart 2.42.0 is installed. The base images already on the machine are `ghcr.io/cirruslabs/macos-sequoia-base` and `ghcr.io/cirruslabs/macos-tahoe-base`. No Ubuntu image has been pulled yet.
 - The machine has other projects' VMs: `avendary-test`, `muxary-sequoia`, `muxary-tahoe`, and `statumo-test`. Never start, change, or delete a VM the script didn't create.
+  - Name each clone with a unique prefix, `devella-test-` followed by a random suffix, which differs from the names Configra's script uses.
+  - Delete only the clones this run created, by their exact names, even when a test fails or the run is interrupted. Never list or delete VMs by pattern.
+- Apple's virtualization framework runs at most two macOS guests at once. Before cloning, check how many macOS VMs are running, and when the limit is reached, for example by another project's VMs or Configra's script, stop with a message that says so instead of failing partway.
 - Configra's milestone A adds its own `npm run test:vm`, and its milestone L runs Devella's packed-tarball tests against Configra's release candidate. Keep the stage 6 test runnable inside the VM script, with a Configra tarball path as its input.
 - List the script in `AGENTS.md` when it lands, with the rule that install tests never run on the Mac outside the full-install exception.
 
@@ -444,8 +450,8 @@ Implement in reviewable stages with a commit after each. Stages 1 to 6 can land 
 3. Starter files, the DDEV `php_version` setting with its DDEV 1.24 preflight check, and formatting-preserving JSON writes.
 4. Git setup with its Git 2.0 preflight check, which turns on the Git question, and saving `devella-config.json` without the administrator's username and email.
 5. Tooling stage, the runner's two additions, preflight checks, the Prettier formatting pass, and dashboard move, with Configra found through the injectable resolver and no dependency entry yet. Build it against Configra at or after its milestone J. It turns on the tooling questions, which show only when Configra can be found.
-6. Integration tests against packed tarballs of both packages, taking the Configra tarball's path as an input, run locally or in a job that checks out both repositories.
-7. After Configra 0.1.0 is published: add `@cassidydc/configra` at `~0.1.0` to `dependencies`, read the schemas from the installed package instead of the fixture copy, add the registry smoke test, and update the README for the tooling setup.
+6. Integration tests against packed tarballs of both packages, run inside the VM script with the Configra tarball's path as an input.
+7. After Configra 0.1.0 is published: add `@cassidydc/configra` at `~0.1.0` to `dependencies`, read the schemas from the installed package instead of the fixture copy, add the registry smoke test to the VM script and `check.yml`, and update the README for the tooling setup. The stages end here, with the work pushed and handed to the owner, who publishes both packages.
 
 ### Part 2 decisions
 
@@ -455,5 +461,7 @@ Recorded on 2026-12-01 by the owner. Add later decisions here, dated, in the com
 - **Release.** Agents don't publish to npm. The owner does.
 - **Local checks.** Checks that install nothing run on the development Mac. Everything that installs packages and runs their code, controls a desktop, or needs a real terminal runs in fresh Tart VMs that are deleted after each run. Push only after these checks pass.
 - **Full installs.** Run them in the Ubuntu VM and, as the one approved exception, on the Mac's own Docker in a throwaway directory. macOS Tart VMs can't run Docker.
-- **VM safety.** The VM script touches only the VMs it creates.
+- **VM safety.** The VM script touches only the VMs it creates, named `devella-test-` with a random suffix, and checks the two-macOS-guest limit before cloning.
+- **macOS image.** The VM script uses `ghcr.io/cirruslabs/macos-tahoe-base`.
+- **Configra tarball.** Before 0.1.0, the VM script takes a Configra tarball path, produced with `npm pack` in Configra's repository. Configra is never linked into the Mac's checkout.
 - **CI.** Keep `check.yml` on a standard runner as a second check. The repository is public, so it isn't billed. Don't add larger runners, and keep a CI job for the cross-repository test optional.
