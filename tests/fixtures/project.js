@@ -83,7 +83,11 @@ export function recordingReporter() {
 }
 
 /** Version output for tools whose version preflight compares. */
-const defaultVersions = { ddev: "ddev version v1.25.6\n", git: "git version 2.54.0\n" };
+const defaultVersions = {
+  ddev: "ddev version v1.25.6\n",
+  git: "git version 2.54.0\n",
+  php: "PHP 8.4.15 (cli) (built: Nov 18 2026 10:00:00) (NTS)\n",
+};
 
 /**
  * Create a subprocess stub that records calls and delegates results to a handler.
@@ -106,7 +110,7 @@ export function commandRunner(
    */
   const runCommand = async (command, args, options) => {
     calls.push({ command, args, options });
-    // Preflight compares DDEV and Git versions, so report supported ones unless the handler says otherwise.
+    // Preflight compares DDEV, Git, and PHP versions, so report supported ones unless the handler says otherwise.
     const stdout = args[0] === "--version" ? (defaultVersions[command] ?? "") : "";
     return { stdout, stderr: "", exitCode: 0, signal: null, ...(await handler(command, args, options)) };
   };

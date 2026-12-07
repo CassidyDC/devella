@@ -11,7 +11,7 @@ import { configFilename } from "../config/store.js";
 import { projectDirectories, projectFiles, readOptionalFile } from "./filesystem.js";
 import { renderIndex } from "./templates/wordpress.js";
 import { readDdevPhpVersion, updateDdevConfig } from "./integrations/ddev.js";
-import { meetsMinimum, minimumDdevVersion, minimumVersions } from "../system/versions.js";
+import { meetsMinimum, minimumDdevVersion, minimumHostPhpVersion, minimumVersions } from "../system/versions.js";
 import { readComposer } from "./integrations/composer.js";
 
 /**
@@ -122,8 +122,17 @@ export async function preflight(context) {
   const { git, tooling } = context.settings;
   const usesGit = !!(git.enabled || tooling.hooks);
 
-  for (const command of ["ddev", "composer", "docker", ...(usesGit ? ["git"] : [])]) {
+  for (const command of ["ddev", "composer", "php", "docker", ...(usesGit ? ["git"] : [])]) {
     versions[command] = (await runCommand(command, ["--version"], { cwd: rootDir, output: "capture" })).stdout;
+  }
+
+  // Read the line that starts with the version, so a startup warning printed before it can't be mistaken for it.
+  const phpVersion = versions.php.match(/^PHP (\d+\.\d+(?:\.\d+)?)/m)?.[1] ?? "";
+
+  if (!meetsMinimum(phpVersion, minimumHostPhpVersion)) {
+    throw new Error(
+      `PHP ${minimumHostPhpVersion} or later is required on the host, but found: ${phpVersion ? `PHP ${phpVersion}` : "no version"}. Composer runs with the host's PHP, and the composer.json and starter files Devella creates require PHP 8.4. Upgrade PHP, then rerun the installer.`,
+    );
   }
 
   if (!meetsMinimum(versions.ddev, minimumDdevVersion)) {

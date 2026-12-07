@@ -7,6 +7,10 @@
  * interrupted, it deletes that DDEV project with `ddev delete --omit-snapshot --yes` and removes the directory,
  * then confirms that neither is left behind.
  *
+ * The custom plugin's files are put in place before the install, as a clone of the site's repository would
+ * have them, so the fresh install covers both ways a custom directory is activated: the theme starter that
+ * Devella writes, and a plugin directory that already holds files.
+ *
  * Usage: `npm run test:install`, or `npm run test:install -- --force-failure` to stop the install after DDEV
  * starts and confirm that the cleanup still runs.
  *
@@ -17,11 +21,12 @@
 
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { access, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { runCli } from "../src/cli/run.js";
 import { configFilename } from "../src/config/store.js";
+import { starterFiles, starterPhpVersion } from "../src/install/starters.js";
 import { runCommand as execute } from "../src/system/process.js";
 
 // Node's test runner matches files named test-*.js, so refuse to run as a unit test.
@@ -139,6 +144,23 @@ async function runCommand(command, args, options) {
 const probe = (command, args) => execute(command, args, { cwd: rootDir, output: "capture", allowFailure: true });
 
 /**
+ * Write the custom plugin's files before the install, the way a clone of the site's repository holds them.
+ *
+ * @returns {Promise<void>} Resolves when the plugin directory holds its main file.
+ */
+async function clonePlugin() {
+  const { customName: name, customSlug: slug, customFunctionPrefix: prefix } = settings.plugin;
+  const directory = path.join(rootDir, "wp-content/plugins", slug);
+  const options = { name, slug, prefix, requiresWordPress: "6.0", requiresPhp: starterPhpVersion };
+
+  await mkdir(directory, { recursive: true });
+
+  for (const [file, content] of Object.entries(starterFiles("plugin", options))) {
+    await writeFile(path.join(directory, file), content);
+  }
+}
+
+/**
  * Run `devella install` through the CLI entry point with the scripted wizard answers.
  *
  * @returns {Promise<number>} The CLI's exit code.
@@ -177,7 +199,10 @@ async function checkInstall() {
     assert.equal(ignored, expected, `${relative} should ${expected ? "" : "not "}be ignored by Git.`);
   }
 
-  assert.ok(plugins.split(/\s+/).includes(settings.plugin.customSlug), "The starter plugin is not active.");
+  assert.ok(
+    plugins.split(/\s+/).includes(settings.plugin.customSlug),
+    "The custom plugin, whose files were in place before the install, is not active.",
+  );
   assert.ok(launched, "The admin dashboard was not opened.");
 
   if (browserLog) {
@@ -236,12 +261,13 @@ let failure = null;
 console.log(`Installing into ${rootDir} as DDEV project ${projectName}.`);
 
 try {
-  // DEVELLA_EXPECT_PHP, set by the VM script, makes a missing PHP or Composer fail the run instead of skipping it.
-  const required = ["docker", "ddev", "composer", ...(process.env.DEVELLA_EXPECT_PHP ? ["php"] : [])];
+  // Fail here, with the command's own error, when a tool the install needs is missing.
+  const required = ["docker", "ddev", "composer", "php"];
 
   for (const command of required) await execute(command, ["--version"], { cwd: rootDir, output: "capture" });
 
   await writeFile(path.join(rootDir, configFilename), JSON.stringify(settings, null, 2) + "\n");
+  await clonePlugin();
   const first = await install();
 
   if (forceFailure) {

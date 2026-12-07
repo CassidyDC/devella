@@ -56,6 +56,7 @@ export function siteChildren(settings) {
 /**
  * Build the site-level `.gitignore` entries Devella owns.
  * Third-party themes and plugins are ignored, except the site children, which the site repository tracks.
+ * Files that hold machine-specific values, such as Ray's `ray.php`, are ignored too.
  *
  * @param {import("../config/normalize.js").InstallSettings} settings Normalized settings.
  * @returns {string[]} Ignore rules, in the order they must appear.
@@ -78,7 +79,12 @@ export function gitignoreEntries(settings) {
     for (const child of children.filter((entry) => entry.kind === kind)) entries.push(`!/${child.path}/`);
   }
 
-  entries.push("/wp-config-ddev.php", "/devella-config_*.bak");
+  entries.push("/wp-config-ddev.php");
+
+  // Ray's connection file holds this machine's absolute project path.
+  if (settings.ddev.spatieRay) entries.push("/ray.php");
+
+  entries.push("/devella-config_*.bak");
 
   return entries;
 }

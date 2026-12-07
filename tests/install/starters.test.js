@@ -1,6 +1,6 @@
 /**
  * Starter Tests
- * @file Verify starter files, their headers and naming styles, PHP version warnings, and activation.
+ * @file Verify starter files, their headers and naming styles, PHP version warnings, and activation of the custom theme and plugin.
  */
 
 import assert from "node:assert/strict";
@@ -170,7 +170,14 @@ async function runWordPress(simulation, starters, phpVersion = "8.4") {
  * @returns {string[]} Activated `kind slug` pairs.
  */
 const activations = (calls) =>
-  calls.filter(({ args }) => args[2] === "activate").map(({ args }) => `${args[1]} ${args[3]}`);
+  calls
+    .filter(({ args }) => args.includes("activate"))
+    .map(({ args }) =>
+      args
+        .slice(args.indexOf("activate") - 1)
+        .filter((arg) => arg !== "activate")
+        .join(" "),
+    );
 
 test("starters are activated on a fresh install only, with the default theme kept as an inactive fallback", async () => {
   const fresh = wordpressSimulation();
@@ -187,12 +194,62 @@ test("starters are activated on a fresh install only, with the default theme kep
   assert.ok(!activations(rerun.calls).some((entry) => entry.includes("my-")));
 });
 
-test("an untouched directory or an old DDEV PHP leaves starters inactive and the default theme active", async () => {
-  const untouched = wordpressSimulation();
-  const first = await runWordPress(untouched, { theme: false, plugin: false });
+test("a fresh install activates a custom theme and plugin that already held files, such as a clone", async () => {
+  const cloned = () => ({
+    themes: [{ name: "my-theme", status: "inactive" }],
+    plugins: [{ name: "my-plugin", status: "inactive" }],
+  });
+
+  const fresh = wordpressSimulation(cloned());
+  const { calls, events } = await runWordPress(fresh, { theme: false, plugin: false });
+
+  assert.deepEqual(activations(calls), ["theme my-theme", "plugin my-plugin"]);
+  assert.deepEqual(fresh.state.themes, [
+    { name: "my-theme", status: "active" },
+    { name: "twentytwentysix", status: "inactive" },
+  ]);
+  assert.ok(!events.some(([type]) => type === "warn"));
+
+  const rerun = await runWordPress(wordpressSimulation({ ...cloned(), installed: true }), {
+    theme: false,
+    plugin: false,
+  });
+
+  assert.ok(!activations(rerun.calls).some((entry) => entry.includes("my-")));
+});
+
+test("an unrecognized directory, a refused activation, or an old DDEV PHP leaves the default theme active", async () => {
+  const unrecognized = wordpressSimulation();
+  const first = await runWordPress(unrecognized, { theme: false, plugin: false });
 
   assert.deepEqual(activations(first.calls), []);
-  assert.deepEqual(untouched.state.themes, [{ name: "twentytwentysix", status: "active" }]);
+  assert.deepEqual(unrecognized.state.themes, [{ name: "twentytwentysix", status: "active" }]);
+  assert.ok(
+    first.events.some(
+      ([type, message]) =>
+        type === "dim" &&
+        message === "WordPress doesn't recognize a theme in wp-content/themes/my-theme, so none was activated.",
+    ),
+  );
+
+  // WordPress refuses what it can't run, such as a plugin that needs a newer PHP. The install continues.
+  const refused = wordpressSimulation({
+    themes: [{ name: "my-theme", status: "inactive" }],
+    plugins: [{ name: "my-plugin", status: "inactive" }],
+    refused: ["my-theme", "my-plugin"],
+  });
+
+  const third = await runWordPress(refused, { theme: false, plugin: false });
+  const warnings = third.events.filter(([type]) => type === "warn").map(([, message]) => message);
+
+  assert.equal(warnings.length, 2);
+  assert.match(warnings[0], /^Couldn't activate the theme my-theme\. Error: Current PHP version/);
+  assert.match(warnings[1], /^Couldn't activate the plugin my-plugin\. Error: Current PHP version/);
+  assert.deepEqual(refused.state.themes, [
+    { name: "my-theme", status: "inactive" },
+    { name: "twentytwentysix", status: "active" },
+  ]);
+  assert.equal(refused.state.plugins.find((plugin) => plugin.name === "my-plugin").status, "inactive");
 
   const oldPhp = wordpressSimulation();
   const second = await runWordPress(oldPhp, { theme: true, plugin: true }, "8.3");

@@ -46,6 +46,7 @@ test("preflight probes dependencies without creating project files", async (t) =
     [
       ["ddev", "--version"],
       ["composer", "--version"],
+      ["php", "--version"],
       ["docker", "--version"],
       ["docker", "info"],
       ["ddev", "list", "--json-output"],
@@ -53,6 +54,26 @@ test("preflight probes dependencies without creating project files", async (t) =
   );
 
   assert.ok(ctx.calls.every(({ options }) => options.cwd === ctx.rootDir));
+});
+
+test("preflight requires PHP 8.4 on the host before writes, reading the version line past a startup warning", async (t) => {
+  for (const [output, passes] of [
+    ["PHP 8.3.28 (cli) (built: Nov 18 2026 10:00:00) (NTS)", false],
+    ["PHP 8.4.0 (cli) (built: Nov 21 2024 10:00:00) (NTS)", true],
+    ['PHP Warning:  Module "x 9.9.9" is already loaded in Unknown on line 0\nPHP 8.3.28 (cli)', false],
+    ["Warning: version 7.0.0 of something\nPHP 8.5.1 (cli) (built: Dec  1 2026 10:00:00) (NTS)", true],
+    ["", false],
+  ]) {
+    const ctx = await context(t);
+    const { runCommand } = commandRunner((command, args) =>
+      command === "php" ? { stdout: `${output}\n` } : args[0] === "list" ? { stdout: '{"raw":[]}' } : {},
+    );
+
+    if (passes) await preflight({ ...ctx, runCommand });
+    else await assert.rejects(preflight({ ...ctx, runCommand }), /PHP 8\.4\.0 or later is required on the host/);
+
+    assert.deepEqual(await readdir(ctx.rootDir), []);
+  }
 });
 
 test("unavailable Docker fails with an actionable message before writes", async (t) => {
@@ -184,8 +205,10 @@ test("preflight requires DDEV 1.24 for PHP 8.4 and reads an existing configurati
   ]) {
     const ctx = await context(t);
     const { runCommand } = commandRunner((command, args) =>
-      args[0] === "--version" && command === "ddev"
-        ? { stdout: `${version}\n` }
+      args[0] === "--version"
+        ? command === "ddev"
+          ? { stdout: `${version}\n` }
+          : {}
         : { stdout: args[0] === "list" ? '{"raw":[]}' : "" },
     );
 
