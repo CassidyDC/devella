@@ -7,6 +7,7 @@ import { CancelledError, createPrompt, runWizard } from "../cli/wizard.js";
 import { normalizeSettings } from "../config/normalize.js";
 import { saveConfig } from "../config/store.js";
 import { runCommand as execute } from "../system/process.js";
+import { assertNodeVersion } from "../system/versions.js";
 import { preflight } from "./preflight.js";
 import { prepareFilesystem } from "./filesystem.js";
 import { prepareComposer } from "./integrations/composer.js";
@@ -26,11 +27,13 @@ import { setupWordPress } from "./integrations/wordpress.js";
 /**
  * Run the wizard, preflight checks, and each installation stage in order.
  *
- * @param {{rootDir: string, reporter: object, prompt?: (options: object) => Promise<object>, runCommand?: typeof execute}} options Project root, reporter, and optional prompt and process adapters.
+ * @param {{rootDir: string, reporter: object, prompt?: (options: object) => Promise<object>, runCommand?: typeof execute, nodeVersion?: string}} options Project root, reporter, optional prompt and process adapters, and the running Node.js version.
  * @returns {Promise<object>} WordPress installation outcome, including whether this was a fresh install.
- * @throws {CancelledError|Error} If the wizard is cancelled or any installation stage fails.
+ * @throws {CancelledError|Error} If Node.js is too old, the wizard is cancelled, or any installation stage fails.
  */
-export async function runInstaller({ rootDir, reporter, prompt, runCommand = execute }) {
+export async function runInstaller({ rootDir, reporter, prompt, runCommand = execute, nodeVersion }) {
+  assertNodeVersion(nodeVersion);
+
   const ask = prompt ?? (await createPrompt());
   await ensureDockerProvider({ rootDir, reporter, prompt: ask, runCommand });
 

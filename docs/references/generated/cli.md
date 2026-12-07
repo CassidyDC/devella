@@ -17,6 +17,8 @@ Successful actions and explicit `exit` cancellation return status 0. Invalid arg
 
 ## Installation flow
 
+`devella install` first checks that Node.js is 24.15 or later, then checks for a running Docker provider. Help, version, and debug output don't check the Node.js version.
+
 1. Show the original directory check note with the current target directory.
 2. Offer to reuse an existing configuration or start from scratch.
 3. Collect missing or invalid enabled settings. Always request the administrator password.

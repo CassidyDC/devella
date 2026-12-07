@@ -39,6 +39,8 @@ Generated project files use exclusive creation. Configuration saves use a tempor
 
 `npm test` runs the Node test suite without Docker. The suite covers parsing and dispatch, cancellation, import safety, settings validation and persistence, path containment, generated content, YAML preservation, subprocess modes, installation ordering, failure propagation, and reruns.
 
-`npm run test:package` verifies the actual npm tarball with runtime dependencies installed in a temporary consumer directory. CI runs tests, strict script linting, Markdown linting, formatting checks, and package checks on Node 22.13 and Node 24.
+`npm run test:package` verifies the actual npm tarball with runtime dependencies installed in a temporary consumer directory. CI runs tests, strict script linting, Markdown linting, formatting checks, and package checks on Node 24.15.0 and the latest Node release.
+
+`scripts/test-install.js` (`npm run test:install`) drives `runCli` with real subprocesses and scripted wizard answers in a throwaway project, checks the fresh install and a rerun, and always deletes its DDEV project and directory. `scripts/test-vm.js` (`npm run test:vm`) clones macOS and Ubuntu Tart base images under names starting with `devella-test-`, copies the working tree in through a read-only share, runs the unit, package, and (on Ubuntu) full-install tests, and deletes only the clones it created.
 
 Live DDEV installation also depends on the host's Docker provider, Composer/PHP platform, DDEV version, and network access. Simulated integration tests do not replace a live smoke install when those tools are available.
