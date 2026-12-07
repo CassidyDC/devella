@@ -8,7 +8,8 @@ import { starterPhpVersion } from "../starters.js";
 
 /**
  * Configure WordPress options, clean fresh-install defaults, and install selected tools.
- * Destructive content cleanup and starter activation are limited to a new WordPress installation.
+ * Destructive content cleanup and activation of the custom theme and plugin are limited to a new WordPress
+ * installation.
  *
  * @param {import("../run.js").InstallContext} context Project root, settings, process runner, reporter, starters written in this run, and DDEV's PHP version.
  * @returns {Promise<{freshInstall: boolean}>} Whether WordPress was installed during this run.
@@ -166,18 +167,42 @@ export async function setupWordPress({ rootDir, settings, runCommand, reporter, 
     }
   }
 
-  // Activate only starters written in this run, and only on a fresh install, which has no active choices to keep.
-  const activate = ["theme", "plugin"].filter((kind) => freshInstall && starters?.[kind]);
+  // Activate the custom theme and plugin only on a fresh install, which has no active choices to keep.
+  const custom = ["theme", "plugin"].filter((kind) => freshInstall && settings[kind].custom);
+  const written = custom.filter((kind) => starters?.[kind]);
+  const starterPhpMet = meetsMinimum(ddev?.phpVersion ?? "", starterPhpVersion);
 
-  if (activate.length && !meetsMinimum(ddev?.phpVersion ?? "", starterPhpVersion)) {
+  if (written.length && !starterPhpMet) {
     reporter.warn(
-      `Not activating the starter ${activate.join(" and ")}: DDEV runs ${ddev?.phpVersion ? `PHP ${ddev.phpVersion}` : "its default PHP"}, below their Requires PHP ${starterPhpVersion}.`,
+      `Not activating the starter ${written.join(" and ")}: DDEV runs ${ddev?.phpVersion ? `PHP ${ddev.phpVersion}` : "its default PHP"}, below their Requires PHP ${starterPhpVersion}.`,
     );
-  } else {
-    for (const kind of activate) await wp([kind, "activate", settings[kind].customSlug]);
   }
 
-  // The default theme stays a fallback; it is activated only when no theme, including a starter, is active.
+  for (const kind of custom) {
+    const slug = settings[kind].customSlug;
+
+    if (written.includes(kind)) {
+      if (starterPhpMet) await wp([kind, "activate", slug]);
+      continue;
+    }
+
+    // The directory already held files, such as a clone of the site's repository. Devella didn't write
+    // them, so WordPress decides whether they can run, and a refusal is a warning, not a failed install.
+    const listed = JSON.parse(await capture([kind, "list", "--format=json"]));
+
+    if (!listed.some((entry) => entry.name === slug)) {
+      reporter.dim(`WordPress doesn't recognize a ${kind} in wp-content/${kind}s/${slug}, so none was activated.`);
+      continue;
+    }
+
+    const activation = await probe([kind, "activate", slug]);
+
+    if (activation.exitCode !== 0) {
+      reporter.warn(`Couldn't activate the ${kind} ${slug}. ${(activation.stderr || activation.stdout).trim()}`.trim());
+    }
+  }
+
+  // The default theme stays a fallback; it is activated only when no theme, including the custom one, is active.
   if (settings.theme.defaultTheme) {
     const slug = (
       await capture([

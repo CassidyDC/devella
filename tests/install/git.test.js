@@ -187,10 +187,12 @@ test("Git's own matching tracks site children and ignores third-party code", asy
     return;
   }
 
-  await writeFile(
-    path.join(rootDir, ".gitignore"),
-    updateGitignore(null, gitignoreEntries(normalizeSettings(savedSettings(children), rootDir))),
-  );
+  // Ray is on, so its connection file, which holds this machine's project path, is ignored too.
+  const settings = normalizeSettings(savedSettings({ ...children, ddev: { spatieRay: true } }), rootDir);
+
+  assert.ok(gitignoreEntries(settings).includes("/ray.php"));
+  assert.ok(!gitignoreEntries(normalizeSettings(savedSettings(children), rootDir)).includes("/ray.php"));
+  await writeFile(path.join(rootDir, ".gitignore"), updateGitignore(null, gitignoreEntries(settings)));
 
   /**
    * Ask Git whether a path is ignored.
@@ -211,6 +213,7 @@ test("Git's own matching tracks site children and ignores third-party code", asy
     "wp-content/plugins/akismet/akismet.php",
     "wp-content/uploads/a.jpg",
     "wp-config-ddev.php",
+    "ray.php",
     "devella-config_000.bak",
   ])
     assert.equal(await ignored(relative), true, relative);

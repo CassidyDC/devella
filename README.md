@@ -6,7 +6,7 @@ An interactive JavaScript CLI for creating a local WordPress development site wi
 
 - Node.js 24.15 or later. `devella install` checks the version before asking any questions.
 - [DDEV](https://ddev.com/) 1.24 or later and a running Docker provider, such as OrbStack or Docker Desktop.
-- [Composer](https://getcomposer.org/) with PHP 8.4+ available on your host.
+- [Composer](https://getcomposer.org/) and PHP 8.4 or later on your host. The installer checks the PHP version before it writes anything.
 - [Git](https://git-scm.com/) 2.0 or later when you ask the installer to initialize a repository.
 
 ## Quick start
@@ -35,9 +35,9 @@ The CLI checks that a Docker provider is running before showing setup questions.
 - Optionally remove default content from a newly installed site and create a static homepage.
 - Optionally install an official default theme and All-in-One WP Migration.
 - Optionally create custom theme and plugin directories, `wp-content/docs/TODO.md`, and Spatie Ray connection files.
-- Add starter files to a new or empty custom theme or plugin directory, and activate them on a fresh install. Starters declare `Requires PHP: 8.4`, and new DDEV projects use PHP 8.4.
-
-- Optionally initialize a Git repository at the project root, with a `.gitignore` that ignores WordPress core, Composer's `vendor`, uploads, logs, and third-party themes and plugins, while tracking the custom theme and plugin and `devella-config.json`.
+- Add starter files to a new or empty custom theme or plugin directory. Starters declare `Requires PHP: 8.4`, and new DDEV projects use PHP 8.4.
+- Activate the custom theme and plugin on a fresh install, whether Devella wrote their starter files or the directory already held files, such as a clone of the site's repository.
+- Optionally initialize a Git repository at the project root, with a `.gitignore` that ignores WordPress core, Composer's `vendor`, uploads, logs, third-party themes and plugins, and Ray's `ray.php`, which holds your local project path, while tracking the custom theme and plugin and `devella-config.json`.
 
 Development toolsets and VS Code files are deferred. The wizard does not offer inactive features. Their existing saved configuration keys are retained when continuing with an existing config, but do not trigger installation work.
 

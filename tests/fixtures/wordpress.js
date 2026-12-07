@@ -23,6 +23,8 @@ export function wordpressSimulation(overrides = {}) {
     homepage: "",
     plugins: [{ name: "akismet", status: "inactive" }],
     themes: [],
+    // Themes and plugins whose activation WordPress refuses, such as ones that need a newer PHP.
+    refused: [],
     ...overrides,
   };
 
@@ -95,6 +97,10 @@ export function wordpressSimulation(overrides = {}) {
     if (resource === "plugin" && command === "install") {
       state.plugins.push({ name: rest[0], status: "active" });
       return {};
+    }
+
+    if (["plugin", "theme"].includes(resource) && command === "activate" && state.refused.includes(rest[0])) {
+      return { exitCode: 1, stderr: `Error: Current PHP version does not meet minimum requirements for ${rest[0]}.\n` };
     }
 
     if (resource === "plugin" && command === "activate") {

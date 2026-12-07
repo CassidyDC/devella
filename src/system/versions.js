@@ -19,6 +19,12 @@ export const minimumVersions = Object.freeze({
 export const minimumDdevVersion = "1.24.0";
 
 /**
+ * The PHP that Composer runs with on the host. The `composer.json` Devella creates requires it, and the
+ * starters target it. It is above Configra's own PHP minimum, so it covers that too.
+ */
+export const minimumHostPhpVersion = "8.4.0";
+
+/**
  * Read the first `major.minor[.patch]` version from text such as a `--version` output.
  *
  * @param {string} text Text containing a version number.

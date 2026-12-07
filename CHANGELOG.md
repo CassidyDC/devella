@@ -4,8 +4,9 @@
 
 ### Added
 
-- Initialize a Git repository at the project root when requested, with a `.gitignore` for the site that keeps the user's lines, and check for Git 2.0 or later in preflight.
-- Add starter files to new or empty custom theme and plugin directories, named in the selected namespace or function-prefix style, and activate them on a fresh install.
+- Initialize a Git repository at the project root when requested, with a `.gitignore` for the site that keeps the user's lines, and check for Git 2.0 or later in preflight. The `.gitignore` also ignores Ray's `ray.php`, which holds the local project path.
+- Add starter files to new or empty custom theme and plugin directories, named in the selected namespace or function-prefix style.
+- Activate the custom theme and plugin on a fresh install, whether Devella wrote their starter files or the directory already held files, such as a clone of the site's repository.
 - Check for a running Docker provider before opening the installation wizard, with retry and exit options.
 - Added a user facing summary of the refactor changes in `docs/changes.md`.
 - Added automated CLI and configuration regression tests with Node's built-in test runner.
@@ -15,6 +16,7 @@
 ### Changed
 
 - Never save the administrator username or email in `devella-config.json`, which is meant to be committed; the wizard asks for them on every run, like the password.
+- Check for PHP 8.4 or later on the host in preflight, before anything is written. Composer runs with the host's PHP, and the `composer.json` Devella creates requires PHP 8.4.
 - Configure new DDEV projects with PHP 8.4, require DDEV 1.24.0 or later, and leave an existing project's `php_version` unchanged.
 - Write `composer.json` and `devella-config.json` only when their content changes, keeping each file's indentation, line endings, and byte-order mark. Files that start with a byte-order mark are read, as npm, Composer, and Configra read them.
 - Added `git` and `tooling` sections to the saved configuration, validated like the other known sections. Their questions stay hidden until the installer acts on them.
