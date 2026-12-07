@@ -7,6 +7,7 @@ An interactive JavaScript CLI for creating a local WordPress development site wi
 - Node.js 24.15 or later. `devella install` checks the version before asking any questions.
 - [DDEV](https://ddev.com/) 1.24 or later and a running Docker provider, such as OrbStack or Docker Desktop.
 - [Composer](https://getcomposer.org/) with PHP 8.4+ available on your host.
+- [Git](https://git-scm.com/) 2.0 or later when you ask the installer to initialize a repository.
 
 ## Quick start
 

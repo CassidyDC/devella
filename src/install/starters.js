@@ -97,6 +97,7 @@ export async function prepareStarters({ rootDir, settings, reporter, facts }) {
       customNamespace: namespace,
       customFunctionPrefix: prefix,
     } = settings[kind];
+
     const relative = `wp-content/${kind}s/${slug}`;
     const directory = await assertProjectPath(rootDir, relative);
 
