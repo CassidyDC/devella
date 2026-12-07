@@ -4,7 +4,7 @@ An interactive JavaScript CLI for creating a local WordPress development site wi
 
 ## Requirements
 
-- Node.js 22.13+ within Node 22, or Node.js 24+.
+- Node.js 24.15 or later. `devella install` checks the version before asking any questions.
 - [DDEV](https://ddev.com/) and a running Docker provider, such as OrbStack or Docker Desktop.
 - [Composer](https://getcomposer.org/) with PHP 8.4+ available on your host.
 
@@ -64,9 +64,13 @@ npm run lint:scripts
 npm run lint:docs
 npm run check
 npm run test:package
+npm run test:install
+npm run test:vm
 ```
 
-Tests use temporary projects and simulated external commands, so they do not require Docker. The package check packs and installs the CLI in a temporary consumer project; it may access the npm registry for runtime dependencies. CI runs these checks on Node 22.13 and Node 24.
+Unit tests use temporary projects and simulated external commands, so they do not require Docker. The package check packs and installs the CLI in a temporary consumer project; it may access the npm registry for runtime dependencies. CI runs these checks on Node 24.15.0 and the latest Node release.
+
+`npm run test:install` runs a full `devella install` with Docker, DDEV, and WordPress in a throwaway directory under a randomly named DDEV project, then deletes both, even when the install fails. `npm run test:vm` runs the checks that install packages in fresh macOS and Ubuntu [Tart](https://tart.run/) VMs and deletes them afterwards: the unit tests on Node 24.15.0 and the package check in both, and the full install in the Ubuntu VM.
 
 See the [CLI reference](docs/references/generated/cli.md), [refactor changes](docs/references/generated/changes.md), [architecture](docs/references/generated/architecture.md), the [Configra integration plan](docs/plans/generated/configra-integration-plan.md), and the completed [CLI restructure plan](docs/plans/archive/cli-restructure.md). Historical shell scripts and early CLI design notes are kept in [the archive](docs/archive/README.md).
 

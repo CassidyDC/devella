@@ -1,4 +1,5 @@
 # Ignore development directories
+/.cache
 /node_modules
 /vendor
 

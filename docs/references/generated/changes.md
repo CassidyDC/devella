@@ -28,6 +28,7 @@ This document summarizes the user visible changes introduced by the v3 refactor.
 
 ## Installation workflow
 
+- Devella requires Node.js 24.15 or later. `devella install` checks the running version before anything else and stops with an explanation on an older release.
 - Before showing setup questions, the CLI checks Docker and asks the user to start the provider and retry if it is unavailable.
 - The final `run` confirmation saves the collected settings before preflight checks. The config omits the administrator password, so a rerun can reuse other answers after a missing Docker or other preflight requirement is fixed.
 - Existing configurations can be continued or replaced. Continuing validates known values and asks again for missing or invalid settings; the password is always requested again.
