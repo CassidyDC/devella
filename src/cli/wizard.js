@@ -6,7 +6,7 @@
 import { createRequire } from "node:module";
 import { createSettingsSchema, isFieldActive } from "../config/settings.js";
 import { validateExecInstaller, validateField } from "../config/validation.js";
-import { configFilename, parseConfig, readConfigText } from "../config/store.js";
+import { configFilename, parseConfig, readConfigText, unsavedKeys } from "../config/store.js";
 
 const require = createRequire(import.meta.url);
 const closedReadlineGuard = Symbol("closedReadlineGuard");
@@ -110,13 +110,15 @@ export async function createPrompt() {
  * @param {string} rootDir Project directory used to derive prompt defaults.
  * @param {object} existing Previously saved wizard settings.
  * @param {{prompt: (options: object) => Promise<object>, reporter: object, environment?: import("../config/settings.js").SettingsEnvironment}} adapters Prompt and output adapters, and the Git layout and Configra availability.
- * @returns {Promise<object>} Complete settings object with the administrator password collected anew.
+ * @returns {Promise<object>} Complete settings object with the administrator's username, password, and email collected anew.
  * @throws {CancelledError|Error} If prompting is cancelled or a prompt operation fails.
  */
 export async function collectSettings(rootDir, existing, { prompt, reporter, environment }) {
   const settings = structuredClone(existing);
 
-  if (settings.wordpress) delete settings.wordpress.adminPassword;
+  if (settings.wordpress) {
+    for (const key of unsavedKeys) delete settings.wordpress[key];
+  }
 
   const schema = createSettingsSchema(rootDir, environment);
   // Conditions and defaults read only active answers, as normalization does, so a stale saved value can't open a question.
@@ -228,7 +230,7 @@ export async function runWizard({ rootDir, prompt, reporter, environment }) {
   const settings = await collectSettings(rootDir, existing, { prompt, reporter, environment });
 
   reporter.info("");
-  reporter.warn("All settings have been collected. The administrator password will not be saved.");
+  reporter.warn("All settings have been collected. The administrator username, password, and email will not be saved.");
   reporter.info("");
 
   const { answer } = await prompt({

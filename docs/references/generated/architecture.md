@@ -25,7 +25,7 @@ The installer looks up the facts that decide which questions apply, the nearest 
 
 `normalizeSettings` projects raw settings into a fresh execution object containing only enabled, known, valid fields. It converts paths to project-relative paths, normalizes environment/development modes, and resolves debug dependencies. This object is never saved over the original representation.
 
-The installer passes `{ rootDir, settings, runCommand, reporter }` to its stages. Preflight adds registration facts used to recover a project whose DDEV configuration was removed. Stages run sequentially because each requires prior effects; a failure prevents later stages from running.
+The installer passes `{ rootDir, settings, runCommand, reporter }` to its stages, in this order: preflight, project files, Composer, starters, Git, DDEV, and WordPress. Starters follow Composer so `composer.lock` supplies their `Requires at least` header. Preflight adds registration facts used to recover a project whose DDEV configuration was removed. Stages run sequentially because each requires prior effects; a failure prevents later stages from running.
 
 ## External effects
 

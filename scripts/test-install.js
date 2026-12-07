@@ -73,6 +73,7 @@ const settings = {
     customNamespace: "CassidyDC\\InstallTestTheme",
     defaultTheme: true,
   },
+  git: { enabled: true },
   devConfig: { docs: true },
 };
 
@@ -159,6 +160,23 @@ async function checkInstall() {
   const plugins = (await probe("ddev", ["wp", "plugin", "list", "--status=active", "--field=name"])).stdout;
 
   assert.equal(theme, settings.theme.customSlug, "The starter theme is not the active theme.");
+  const topLevel = (await probe("git", ["rev-parse", "--show-toplevel"])).stdout.trim();
+
+  assert.equal(await realpath(topLevel), rootDir, "The project is not the root of a Git repository.");
+
+  for (const [relative, expected] of [
+    [`wp-content/themes/${settings.theme.customSlug}/style.css`, false],
+    [`wp-content/plugins/${settings.plugin.customSlug}/${settings.plugin.customSlug}.php`, false],
+    [configFilename, false],
+    ["wordpress/index.php", true],
+    ["vendor/autoload.php", true],
+    ["wp-config-ddev.php", true],
+  ]) {
+    const ignored = (await probe("git", ["check-ignore", "-q", relative])).exitCode === 0;
+
+    assert.equal(ignored, expected, `${relative} should ${expected ? "" : "not "}be ignored by Git.`);
+  }
+
   assert.ok(plugins.split(/\s+/).includes(settings.plugin.customSlug), "The starter plugin is not active.");
   assert.ok(launched, "The admin dashboard was not opened.");
 

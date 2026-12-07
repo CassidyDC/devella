@@ -10,7 +10,7 @@ import { runCommand as execute } from "../system/process.js";
 import { assertNodeVersion } from "../system/versions.js";
 import { preflight } from "./preflight.js";
 import { prepareFilesystem } from "./filesystem.js";
-import { findGitRoot } from "./git.js";
+import { findGitRoot, setupGit } from "./git.js";
 import { prepareStarters } from "./starters.js";
 import { prepareComposer } from "./integrations/composer.js";
 import { setupDdev } from "./integrations/ddev.js";
@@ -25,6 +25,7 @@ import { setupWordPress } from "./integrations/wordpress.js";
  * @property {(options: object) => Promise<object>} [prompt] Interactive prompt adapter.
  * @property {{registeredProject: boolean, ddevPhpVersion?: string|null}} [facts] Read-only preflight results.
  * @property {{theme: boolean, plugin: boolean}} [starters] Starters written in this run.
+ * @property {{repositoryRoot: boolean}} [git] Whether the project is the root of a Git repository after the Git stage.
  * @property {{phpVersion: string|null}} [ddev] PHP version the DDEV configuration selects.
  */
 
@@ -50,6 +51,7 @@ export async function runInstaller({ rootDir, reporter, prompt, runCommand = exe
   await prepareFilesystem(context);
   await prepareComposer(context);
   context.starters = await prepareStarters(context);
+  context.git = await setupGit(context);
   context.ddev = await setupDdev(context);
   const outcome = await setupWordPress(context);
 

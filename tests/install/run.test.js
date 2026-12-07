@@ -136,8 +136,8 @@ test("a preflight failure saves answers without the password and stops the full 
 
   const saved = JSON.parse(await readConfigText(rootDir));
 
-  assert.equal(saved.wordpress.adminUsername, settings.wordpress.adminUsername);
-  assert.equal(saved.wordpress.adminPassword, undefined);
+  assert.equal(saved.wordpress.siteTitle, settings.wordpress.siteTitle);
+  for (const key of ["adminUsername", "adminPassword", "adminEmail"]) assert.equal(saved.wordpress[key], undefined);
   assert.equal(await readFile(path.join(rootDir, "devella-config_000.bak"), "utf8"), "broken JSON");
   assert.deepEqual((await readdir(rootDir)).sort(), [configFilename, "devella-config_000.bak"]);
   assert.equal(calls.at(-1).command, "docker");
