@@ -107,7 +107,7 @@ export function createSettingsSchema(rootDir, environment = defaultEnvironment) 
   const customFields = (kind) => ({
     custom: confirm(`Create a new custom ${kind} directory?`, {
       initial: false,
-      hint: "Creates the directory only; starter files are not included.",
+      hint: "Adds starter files when the directory is new or empty.",
       enabled: ({ wordpress }) => [kind === "theme" ? "Theme" : "Plugin", "Both"].includes(wordpress.projectType),
     }),
     useNamespace: confirm(

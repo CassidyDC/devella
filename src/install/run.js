@@ -11,6 +11,7 @@ import { assertNodeVersion } from "../system/versions.js";
 import { preflight } from "./preflight.js";
 import { prepareFilesystem } from "./filesystem.js";
 import { findGitRoot } from "./git.js";
+import { prepareStarters } from "./starters.js";
 import { prepareComposer } from "./integrations/composer.js";
 import { setupDdev } from "./integrations/ddev.js";
 import { setupWordPress } from "./integrations/wordpress.js";
@@ -22,7 +23,9 @@ import { setupWordPress } from "./integrations/wordpress.js";
  * @property {typeof execute} runCommand Subprocess adapter.
  * @property {ReturnType<import('../cli/ui/reporter.js').createReporter>} reporter Terminal adapter.
  * @property {(options: object) => Promise<object>} [prompt] Interactive prompt adapter.
- * @property {{registeredProject: boolean}} [facts] Read-only preflight results.
+ * @property {{registeredProject: boolean, ddevPhpVersion?: string|null}} [facts] Read-only preflight results.
+ * @property {{theme: boolean, plugin: boolean}} [starters] Starters written in this run.
+ * @property {{phpVersion: string|null}} [ddev] PHP version the DDEV configuration selects.
  */
 
 /**
@@ -46,7 +49,8 @@ export async function runInstaller({ rootDir, reporter, prompt, runCommand = exe
   context.facts = await preflight(context);
   await prepareFilesystem(context);
   await prepareComposer(context);
-  await setupDdev(context);
+  context.starters = await prepareStarters(context);
+  context.ddev = await setupDdev(context);
   const outcome = await setupWordPress(context);
 
   reporter.success("WordPress setup complete.");

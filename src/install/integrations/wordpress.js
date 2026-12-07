@@ -3,15 +3,18 @@
  * @file Configure WordPress settings and install selected development tools.
  */
 
+import { meetsMinimum } from "../../system/versions.js";
+import { starterPhpVersion } from "../starters.js";
+
 /**
  * Configure WordPress options, clean fresh-install defaults, and install selected tools.
- * Destructive content cleanup is limited to a new WordPress installation.
+ * Destructive content cleanup and starter activation are limited to a new WordPress installation.
  *
- * @param {import("../run.js").InstallContext} context Project root, settings, process runner, and reporter.
+ * @param {import("../run.js").InstallContext} context Project root, settings, process runner, reporter, starters written in this run, and DDEV's PHP version.
  * @returns {Promise<{freshInstall: boolean}>} Whether WordPress was installed during this run.
  * @throws {Error} If WP-CLI, the database, or a required installation step fails.
  */
-export async function setupWordPress({ rootDir, settings, runCommand, reporter }) {
+export async function setupWordPress({ rootDir, settings, runCommand, reporter, starters, ddev }) {
   /**
    * Run a WP-CLI command inside the current DDEV project.
    *
@@ -163,6 +166,18 @@ export async function setupWordPress({ rootDir, settings, runCommand, reporter }
     }
   }
 
+  // Activate only starters written in this run, and only on a fresh install, which has no active choices to keep.
+  const activate = ["theme", "plugin"].filter((kind) => freshInstall && starters?.[kind]);
+
+  if (activate.length && !meetsMinimum(ddev?.phpVersion ?? "", starterPhpVersion)) {
+    reporter.warn(
+      `Not activating the starter ${activate.join(" and ")}: DDEV runs ${ddev?.phpVersion ? `PHP ${ddev.phpVersion}` : "its default PHP"}, below their Requires PHP ${starterPhpVersion}.`,
+    );
+  } else {
+    for (const kind of activate) await wp([kind, "activate", settings[kind].customSlug]);
+  }
+
+  // The default theme stays a fallback; it is activated only when no theme, including a starter, is active.
   if (settings.theme.defaultTheme) {
     const slug = (
       await capture([

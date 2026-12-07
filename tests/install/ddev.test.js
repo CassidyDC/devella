@@ -10,7 +10,12 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { parse } from "yaml";
-import { setupDdev, updateDdevConfig, wordpressConstants } from "../../src/install/integrations/ddev.js";
+import {
+  readDdevPhpVersion,
+  setupDdev,
+  updateDdevConfig,
+  wordpressConstants,
+} from "../../src/install/integrations/ddev.js";
 import { normalizeSettings } from "../../src/config/normalize.js";
 import { savedSettings, commandRunner, recordingReporter, temporaryProject } from "../fixtures/project.js";
 
@@ -128,4 +133,30 @@ test("recreating configuration stops a registered project before configuring it"
     calls.map(({ args }) => args[0]),
     ["stop", "config", "start"],
   );
+});
+
+test("a new DDEV configuration selects PHP 8.4 and an existing php_version is never changed", async (t) => {
+  const rootDir = await temporaryProject(t);
+  const settings = normalizeSettings(savedSettings(), rootDir);
+
+  const { calls, runCommand } = commandRunner(async (command, args) => {
+    if (args[0] === "config") {
+      await mkdir(path.join(rootDir, ".ddev"));
+      await writeFile(
+        path.join(rootDir, ".ddev/config.yaml"),
+        'name: test-site\ntype: wordpress\nphp_version: "8.4"\n',
+      );
+    }
+  });
+
+  const context = { rootDir, settings, runCommand, reporter: recordingReporter().reporter, facts: {} };
+
+  assert.deepEqual(await setupDdev(context), { phpVersion: "8.4" });
+  assert.ok(calls.find(({ args }) => args[0] === "config").args.includes("--php-version=8.4"));
+  await writeFile(path.join(rootDir, ".ddev/config.yaml"), 'name: test-site\ntype: wordpress\nphp_version: "8.3"\n');
+  calls.length = 0;
+  assert.deepEqual(await setupDdev(context), { phpVersion: "8.3" });
+  assert.ok(!calls.some(({ args }) => args[0] === "config"));
+  assert.match(await readFile(path.join(rootDir, ".ddev/config.yaml"), "utf8"), /php_version: "8\.3"/);
+  assert.equal(readDdevPhpVersion("name: test-site\n"), null);
 });

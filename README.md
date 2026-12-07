@@ -5,7 +5,7 @@ An interactive JavaScript CLI for creating a local WordPress development site wi
 ## Requirements
 
 - Node.js 24.15 or later. `devella install` checks the version before asking any questions.
-- [DDEV](https://ddev.com/) and a running Docker provider, such as OrbStack or Docker Desktop.
+- [DDEV](https://ddev.com/) 1.24 or later and a running Docker provider, such as OrbStack or Docker Desktop.
 - [Composer](https://getcomposer.org/) with PHP 8.4+ available on your host.
 
 ## Quick start
@@ -34,8 +34,9 @@ The CLI checks that a Docker provider is running before showing setup questions.
 - Optionally remove default content from a newly installed site and create a static homepage.
 - Optionally install an official default theme and All-in-One WP Migration.
 - Optionally create custom theme and plugin directories, `wp-content/docs/TODO.md`, and Spatie Ray connection files.
+- Add starter files to a new or empty custom theme or plugin directory, and activate them on a fresh install. Starters declare `Requires PHP: 8.4`, and new DDEV projects use PHP 8.4.
 
-Git initialization, development toolsets, starter theme/plugin files, and VS Code files are deferred. The wizard does not offer inactive features. Their existing saved configuration keys are retained when continuing with an existing config, but do not trigger installation work.
+Git initialization, development toolsets, and VS Code files are deferred. The wizard does not offer inactive features. Their existing saved configuration keys are retained when continuing with an existing config, but do not trigger installation work.
 
 ## Saved settings and reruns
 

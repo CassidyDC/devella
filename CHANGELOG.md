@@ -4,6 +4,7 @@
 
 ### Added
 
+- Add starter files to new or empty custom theme and plugin directories, named in the selected namespace or function-prefix style, and activate them on a fresh install.
 - Check for a running Docker provider before opening the installation wizard, with retry and exit options.
 - Added a user facing summary of the refactor changes in `docs/changes.md`.
 - Added automated CLI and configuration regression tests with Node's built-in test runner.
@@ -12,6 +13,8 @@
 
 ### Changed
 
+- Configure new DDEV projects with PHP 8.4, require DDEV 1.24.0 or later, and leave an existing project's `php_version` unchanged.
+- Write `composer.json` and `devella-config.json` only when their content changes, keeping each file's indentation and line endings.
 - Added `git` and `tooling` sections to the saved configuration, validated like the other known sections. Their questions stay hidden until the installer acts on them.
 - A question's conditions and defaults now read only answers that still apply, so a stale saved answer, such as a custom theme after switching to a plugin project, no longer opens its follow-up questions.
 - Require Node.js 24.15 or later, matching Configra. `devella install` checks the running version before the Docker check and the wizard.

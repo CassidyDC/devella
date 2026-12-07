@@ -14,6 +14,8 @@ import { prepareComposer } from "../../src/install/integrations/composer.js";
 import { renderIndex, renderWpCli } from "../../src/install/templates/wordpress.js";
 import { renderRay } from "../../src/install/templates/ray.js";
 import { assertProjectPath, projectRelativePath } from "../../src/system/paths.js";
+import { stringifyJson } from "../../src/system/json.js";
+import { configFilename, saveConfig } from "../../src/config/store.js";
 import { commandRunner, recordingReporter, savedSettings, temporaryProject } from "../fixtures/project.js";
 
 /**
@@ -171,4 +173,75 @@ test("templates escape PHP literals and serialize unusual core paths", () => {
   assert.match(renderIndex(coreDir), /core\\'s \$directory/);
   assert.match(renderRay("/Users/Jacob's project"), /Jacob\\'s project/);
   assert.ok(renderWpCli(coreDir).includes(coreDir));
+});
+
+test("preflight requires DDEV 1.24 for PHP 8.4 and reads an existing configuration's PHP version", async (t) => {
+  for (const [version, passes] of [
+    ["ddev version v1.23.5", false],
+    ["ddev version v1.24.0", true],
+    ["ddev version v1.25.6", true],
+    ["", false],
+  ]) {
+    const ctx = await context(t);
+    const { runCommand } = commandRunner((command, args) =>
+      args[0] === "--version" && command === "ddev"
+        ? { stdout: `${version}\n` }
+        : { stdout: args[0] === "list" ? '{"raw":[]}' : "" },
+    );
+
+    if (passes) await preflight({ ...ctx, runCommand });
+    else await assert.rejects(preflight({ ...ctx, runCommand }), /DDEV 1\.24\.0 or later/);
+  }
+
+  const ctx = await context(t);
+
+  assert.equal((await preflight(ctx)).ddevPhpVersion, undefined);
+  await mkdir(path.join(ctx.rootDir, ".ddev"));
+  await writeFile(path.join(ctx.rootDir, ".ddev/config.yaml"), 'name: test-site\nphp_version: "8.3"\n');
+  assert.equal((await preflight(ctx)).ddevPhpVersion, "8.3");
+});
+
+test("JSON files formatted by the project's Prettier keep their layout", async (t) => {
+  const ctx = await context(t);
+  const filename = path.join(ctx.rootDir, "composer.json");
+
+  const formatted = stringifyJson(
+    {
+      require: { "roots/wordpress": "^6.8" },
+      extra: { "wordpress-install-dir": "wordpress" },
+      config: { "allow-plugins": { "roots/wordpress-core-installer": true } },
+    },
+    { indent: "\t", eol: "\n", finalNewline: true },
+  );
+
+  // Prettier's WordPress config uses tabs; a rerun with unchanged content leaves the text alone.
+  await writeFile(filename, formatted);
+  await prepareComposer(ctx);
+  assert.equal(await readFile(filename, "utf8"), formatted);
+  // Changed content is written in the file's own indentation and line endings.
+  await writeFile(
+    filename,
+    formatted
+      .replaceAll("\n", "\r\n")
+      .replace('"wordpress-install-dir": "wordpress"', '"wordpress-install-dir": "old"'),
+  );
+  ctx.settings.wordpress.coreDir = "wordpress";
+  await prepareComposer(ctx);
+  const rewritten = await readFile(filename, "utf8");
+
+  assert.equal(rewritten, formatted.replaceAll("\n", "\r\n"));
+  await writeFile(
+    path.join(ctx.rootDir, configFilename),
+    stringifyJson(savedSettings({ wordpress: { adminPassword: undefined } }), {
+      indent: "\t",
+      eol: "\n",
+      finalNewline: true,
+    }),
+  );
+  const before = await readFile(path.join(ctx.rootDir, configFilename), "utf8");
+
+  await saveConfig(ctx.rootDir, JSON.parse(before));
+  assert.equal(await readFile(path.join(ctx.rootDir, configFilename), "utf8"), before);
+  await saveConfig(ctx.rootDir, { ...JSON.parse(before), extra: { kept: true } });
+  assert.match(await readFile(path.join(ctx.rootDir, configFilename), "utf8"), /^\{\n\t"ddev": \{\n\t\t"projectName"/);
 });

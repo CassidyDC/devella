@@ -98,7 +98,12 @@ export function wordpressSimulation(overrides = {}) {
     }
 
     if (resource === "plugin" && command === "activate") {
-      state.plugins.find((plugin) => plugin.name === rest[0]).status = "active";
+      const plugin = state.plugins.find((entry) => entry.name === rest[0]);
+
+      // A starter plugin exists on disk without having been installed through WP-CLI.
+      if (plugin) plugin.status = "active";
+      else state.plugins.push({ name: rest[0], status: "active" });
+
       return {};
     }
 
@@ -110,7 +115,14 @@ export function wordpressSimulation(overrides = {}) {
     }
 
     if (resource === "theme" && command === "activate") {
-      state.themes.find((theme) => theme.name === rest[0]).status = "active";
+      for (const theme of state.themes) theme.status = "inactive";
+
+      const theme = state.themes.find((entry) => entry.name === rest[0]);
+
+      // A starter theme exists on disk without having been installed through WP-CLI.
+      if (theme) theme.status = "active";
+      else state.themes.push({ name: rest[0], status: "active" });
+
       return {};
     }
 

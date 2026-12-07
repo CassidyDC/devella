@@ -7,6 +7,7 @@ import { constants } from "node:fs";
 import { copyFile, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import { detectJsonStyle, stringifyJson } from "../system/json.js";
 import { assertProjectPath } from "../system/paths.js";
 
 export const configFilename = "devella-config.json";
@@ -104,7 +105,8 @@ export async function saveConfig(rootDir, settings, { restart = false } = {}) {
   const temporary = await assertProjectPath(rootDir, `.devella-config-${randomUUID()}.tmp`);
 
   try {
-    await writeFile(temporary, JSON.stringify(config, null, 2) + "\n", { mode: 0o600, flag: "wx" });
+    // Keep the existing file's indentation and line endings, which the project's Prettier may have set.
+    await writeFile(temporary, stringifyJson(config, detectJsonStyle(previous)), { mode: 0o600, flag: "wx" });
     await rename(temporary, filename);
   } finally {
     await rm(temporary, { force: true });
