@@ -33,7 +33,7 @@ The shared runner requires `cwd`, passes arguments directly to `spawn` with `she
 
 WordPress status probes use DDEV's quiet raw-exec mode to retain WP-CLI diagnostics without DDEV's generic nonzero-exit wrapper. Only a silent exit code 1 means WordPress is not installed; other failures stop setup. Shell commands in DDEV hooks separately quote PHP expressions because those hooks run inside a container shell.
 
-Generated project files use exclusive creation. Configuration saves use a temporary file and rename; restart backups preserve the previous file. Composer and DDEV updates target owned settings while retaining unrelated configuration. These are local safeguards, not an external-operation rollback mechanism.
+Generated project files, including starters, use exclusive creation, and starters are written only into an empty directory. JSON updates compare parsed content and serialize in the existing file's indentation and line endings, so formatting from the project's own Prettier survives. Configuration saves use a temporary file and rename; restart backups preserve the previous file. Composer and DDEV updates target owned settings while retaining unrelated configuration. These are local safeguards, not an external-operation rollback mechanism.
 
 ## Validation
 

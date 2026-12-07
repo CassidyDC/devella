@@ -26,8 +26,9 @@ Successful actions and explicit `exit` cancellation return status 0. Invalid arg
 5. Save settings, excluding the password. Back up a replaced configuration when restarting.
 6. Check project paths, file compatibility, dependencies, Docker availability, and DDEV project registration. Saved answers can be reused if a requirement is unavailable.
 7. Create missing project files and directories, then install WordPress core dependencies through Composer.
-8. Configure DDEV, update managed WordPress hooks and upload directories, and start the server.
-9. Check whether WordPress is installed, install it if necessary, apply supported settings, and open the admin dashboard.
+8. Add starter files to new or empty custom theme and plugin directories. Their `Requires at least` header comes from the WordPress version in `composer.lock`.
+9. Configure DDEV, with `--php-version=8.4` when creating a configuration, update managed WordPress hooks and upload directories, and start the server.
+10. Check whether WordPress is installed, install it if necessary, activate new starters on a fresh install, apply supported settings, and open the admin dashboard.
 
 Preflight performs no project writes. A failed later stage stops subsequent stages and leaves already completed external operations in place. Fix the reported problem and rerun; the installer does not provide transactional rollback or a persisted resume checkpoint.
 
@@ -62,11 +63,11 @@ wp-config.php                # Managed by DDEV
 wp-config-ddev.php            # Managed by DDEV
 ```
 
-Ray adds `.ddev/php/php-ray.ini`, `.ddev/web-build/Dockerfile`, and `ray.php`. Custom theme and plugin choices create their directories; they do not install starter files. The documentation choice creates `wp-content/docs/TODO.md`.
+Ray adds `.ddev/php/php-ray.ini`, `.ddev/web-build/Dockerfile`, and `ray.php`. Custom theme and plugin choices create their directories and, when a directory is new or empty, starter files: `style.css`, `index.php`, and `functions.php` for a theme, and `<slug>.php` for a plugin. A directory that already holds files gets none. On a fresh install, the starters written in that run are activated, unless DDEV's PHP is below the starters' `Requires PHP: 8.4`. The documentation choice creates `wp-content/docs/TODO.md`.
 
 Existing files are not regenerated. `index.php`, `wp-cli.yml`, and Composer's WordPress install directory must agree with the selected core path. Custom bootstraps must be reviewed and aligned manually. DDEV must use the WordPress project type and project-root docroot, and its name must match the wizard setting. A project name already registered to another directory cannot be reused.
 
-Composer settings are merged without removing unrelated dependencies, scripts, or extra fields. Existing `roots/wordpress` constraints are retained and installed with `composer install`; new projects add it with `composer require --dev`. Explicitly disabled Composer plugin permission must be resolved before installation.
+Composer settings are merged without removing unrelated dependencies, scripts, or extra fields. `composer.json` and `devella-config.json` are written only when their parsed content changes, in the file's existing indentation and line endings. Existing `roots/wordpress` constraints are retained and installed with `composer install`; new projects add it with `composer require --dev`. Explicitly disabled Composer plugin permission must be resolved before installation.
 
 YAML editing preserves unrelated configuration and comments, although serialization may normalize formatting. The installer manages `use_dns_when_possible`, its WordPress constant-setting post-start hooks, and required upload directories. Hooks setting those same managed constants are replaced; other hooks are retained.
 

@@ -10,7 +10,8 @@ import { assertProjectPath, projectRelativePath } from "../system/paths.js";
 import { configFilename } from "../config/store.js";
 import { projectDirectories, projectFiles, readOptionalFile } from "./filesystem.js";
 import { renderIndex } from "./templates/wordpress.js";
-import { updateDdevConfig } from "./integrations/ddev.js";
+import { readDdevPhpVersion, updateDdevConfig } from "./integrations/ddev.js";
+import { meetsMinimum, minimumDdevVersion } from "../system/versions.js";
 import { readComposer } from "./integrations/composer.js";
 
 /**
@@ -108,7 +109,7 @@ export async function inspectProject(context) {
  * Check required tools, Docker, DDEV registration, and existing project configuration.
  *
  * @param {import("./run.js").InstallContext} context Project directory, settings, runner, and reporter.
- * @returns {Promise<{composer: object|null, registeredProject: boolean}>} Preflight facts for later install stages.
+ * @returns {Promise<{composer: object|null, registeredProject: boolean, ddevPhpVersion: string|null|undefined}>} Preflight facts for later install stages. `ddevPhpVersion` is undefined when Devella will create the DDEV configuration.
  * @throws {Error} If a dependency is missing, Docker is unavailable, or a project conflict is found.
  */
 export async function preflight(context) {
@@ -117,8 +118,16 @@ export async function preflight(context) {
 
   reporter.warn("Checking Installation Requirements");
 
+  const versions = {};
+
   for (const command of ["ddev", "composer", "docker"]) {
-    await runCommand(command, ["--version"], { cwd: rootDir, output: "capture" });
+    versions[command] = (await runCommand(command, ["--version"], { cwd: rootDir, output: "capture" })).stdout;
+  }
+
+  if (!meetsMinimum(versions.ddev, minimumDdevVersion)) {
+    throw new Error(
+      `DDEV ${minimumDdevVersion} or later is required for PHP 8.4 support, but found: ${versions.ddev.trim() || "no version"}. Upgrade DDEV, then rerun the installer.`,
+    );
   }
 
   try {
@@ -157,5 +166,7 @@ export async function preflight(context) {
     updateDdevConfig(config, context.settings);
   }
 
-  return { ...facts, registeredProject: !!registered };
+  const ddevPhpVersion = config === null ? undefined : readDdevPhpVersion(config);
+
+  return { ...facts, registeredProject: !!registered, ddevPhpVersion };
 }

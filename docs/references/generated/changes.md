@@ -16,7 +16,10 @@ This document summarizes the user visible changes introduced by the v3 refactor.
 
 - WordPress core is installed by Composer in its own directory, defaulting to `wordpress`; the root bootstrap and WP-CLI configuration point to it while `wp-content` remains at the project root.
 - The wizard can create custom theme and plugin directories, `wp-content/docs/TODO.md`, and optional Spatie Ray connection files.
-- Custom theme and plugin starter code is not generated. The namespace and function prefix answers are collected for the custom build configuration.
+- A new or empty custom theme directory gets `style.css`, `index.php`, and `functions.php`, and a new or empty custom plugin directory gets a main plugin file named after its slug. Their PHP uses the namespace or function prefix answer. Headers declare `Requires PHP: 8.4` and `Requires at least` set to the major and minor WordPress version in `composer.lock`. A directory that already holds files, such as a cloned theme, is left untouched.
+- A fresh install activates the starters written in that run. A rerun keeps the active theme and plugins. The default theme, when selected, is installed as a fallback and activated only when no starter theme is.
+- New DDEV projects use PHP 8.4. An existing project's `php_version` is never changed; when it's below 8.4 and a starter is created, the installer warns that the starter won't activate and skips its activation.
+- Updates to `composer.json` and `devella-config.json` compare content, not text, and keep the file's indentation and line endings, so files formatted by the project's own Prettier aren't rewritten.
 - Existing generated files are preserved. Reruns skip WordPress core installation and new-install cleanup, preserve existing content and credentials, and avoid duplicate managed DDEV hooks.
 - Git initialization, development toolsets, and VS Code setup remain deferred. Their old saved configuration keys are preserved when continuing an existing configuration.
 
@@ -32,6 +35,7 @@ This document summarizes the user visible changes introduced by the v3 refactor.
 - Before showing setup questions, the CLI checks Docker and asks the user to start the provider and retry if it is unavailable.
 - The final `run` confirmation saves the collected settings before preflight checks. The config omits the administrator password, so a rerun can reuse other answers after a missing Docker or other preflight requirement is fixed.
 - Existing configurations can be continued or replaced. Continuing validates known values and asks again for missing or invalid settings; the password is always requested again.
+- Preflight requires DDEV 1.24.0 or later, the first release with full PHP 8.4 support.
 - Preflight checks project paths, existing files, Composer and DDEV configuration, required commands, Docker availability, and project registration before generated setup files or external setup commands are changed.
 - The installer then prepares project files, Composer dependencies, DDEV, and WordPress in sequence. A failed step stops later work; completed external operations are not automatically rolled back.
 

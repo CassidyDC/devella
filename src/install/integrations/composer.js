@@ -4,6 +4,8 @@
  */
 
 import { writeFile } from "node:fs/promises";
+import { isDeepStrictEqual } from "node:util";
+import { detectJsonStyle, stringifyJson } from "../../system/json.js";
 import { assertProjectPath } from "../../system/paths.js";
 import { readOptionalFile } from "../filesystem.js";
 import { renderComposer } from "../templates/composer.js";
@@ -76,9 +78,10 @@ export async function prepareComposer({ rootDir, settings, runCommand, reporter 
     "allow-plugins": plugins === true ? true : { ...plugins, "roots/wordpress-core-installer": true },
   };
 
-  const content = JSON.stringify(composer, null, 2) + "\n";
-
-  if (content !== previous) await writeFile(filename, content);
+  // Compare content, not text, so a file formatted by the project's own Prettier isn't rewritten.
+  if (previous === null || !isDeepStrictEqual(readComposer(previous), composer)) {
+    await writeFile(filename, stringifyJson(composer, detectJsonStyle(previous)));
+  }
 
   if (composer.require?.["roots/wordpress"] || composer["require-dev"]?.["roots/wordpress"]) {
     await runCommand("composer", ["install", "--no-interaction"], { cwd: rootDir });

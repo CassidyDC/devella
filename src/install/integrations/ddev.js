@@ -9,6 +9,22 @@ import { assertProjectPath } from "../../system/paths.js";
 import { readOptionalFile } from "../filesystem.js";
 import { phpString } from "../templates/php.js";
 
+/** PHP version for new DDEV configurations, matching the starters' `Requires PHP` header. */
+export const newDdevPhpVersion = "8.4";
+
+/**
+ * Read the PHP version a DDEV configuration selects.
+ *
+ * @param {string} content `.ddev/config.yaml` contents.
+ * @returns {string|null} The `php_version` value, or null when the file doesn't set one.
+ */
+export function readDdevPhpVersion(content) {
+  const document = parseDocument(content);
+  const version = isMap(document.contents) ? document.get("php_version") : undefined;
+
+  return version === undefined || version === null ? null : String(version);
+}
+
 /**
  * Quote a value for a POSIX shell while preserving literal shell metacharacters.
  *
@@ -135,8 +151,11 @@ export function updateDdevConfig(content, settings) {
 /**
  * Create or update DDEV configuration and start the project.
  *
+ * A new configuration selects PHP 8.4. An existing configuration's `php_version` is never changed, because
+ * DDEV always writes one, so a user's choice can't be told apart from a default.
+ *
  * @param {import("../run.js").InstallContext} context Project root, settings, runner, reporter, and preflight facts.
- * @returns {Promise<void>} Resolves when DDEV has configured and started the project.
+ * @returns {Promise<{phpVersion: string|null}>} The PHP version the DDEV configuration selects.
  * @throws {Error} If DDEV configuration or project startup fails.
  */
 export async function setupDdev({ rootDir, settings, runCommand, reporter, facts }) {
@@ -149,9 +168,16 @@ export async function setupDdev({ rootDir, settings, runCommand, reporter, facts
       await runCommand("ddev", ["stop", settings.ddev.projectName], { cwd: rootDir });
     }
 
-    await runCommand("ddev", ["config", "--project-type=wordpress", `--project-name=${settings.ddev.projectName}`], {
-      cwd: rootDir,
-    });
+    await runCommand(
+      "ddev",
+      [
+        "config",
+        "--project-type=wordpress",
+        `--project-name=${settings.ddev.projectName}`,
+        `--php-version=${newDdevPhpVersion}`,
+      ],
+      { cwd: rootDir },
+    );
   }
 
   const content = await readFile(filename, "utf8");
@@ -160,4 +186,6 @@ export async function setupDdev({ rootDir, settings, runCommand, reporter, facts
   if (content !== updated) await writeFile(filename, updated);
 
   await runCommand("ddev", ["start"], { cwd: rootDir });
+
+  return { phpVersion: readDdevPhpVersion(updated) };
 }

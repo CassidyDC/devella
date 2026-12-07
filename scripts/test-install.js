@@ -155,6 +155,11 @@ async function checkInstall() {
   const saved = JSON.parse(await readFile(path.join(rootDir, configFilename), "utf8"));
 
   assert.equal(saved.wordpress.adminPassword, undefined, "The administrator password was saved.");
+  const theme = (await probe("ddev", ["wp", "theme", "list", "--status=active", "--field=name"])).stdout.trim();
+  const plugins = (await probe("ddev", ["wp", "plugin", "list", "--status=active", "--field=name"])).stdout;
+
+  assert.equal(theme, settings.theme.customSlug, "The starter theme is not the active theme.");
+  assert.ok(plugins.split(/\s+/).includes(settings.plugin.customSlug), "The starter plugin is not active.");
   assert.ok(launched, "The admin dashboard was not opened.");
 
   if (browserLog) {

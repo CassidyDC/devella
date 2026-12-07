@@ -95,7 +95,9 @@ export function commandRunner(
    */
   const runCommand = async (command, args, options) => {
     calls.push({ command, args, options });
-    return { stdout: "", stderr: "", exitCode: 0, signal: null, ...(await handler(command, args, options)) };
+    // Preflight compares the DDEV version, so report a supported one unless the handler says otherwise.
+    const stdout = command === "ddev" && args[0] === "--version" ? "ddev version v1.25.6\n" : "";
+    return { stdout, stderr: "", exitCode: 0, signal: null, ...(await handler(command, args, options)) };
   };
   return { calls, runCommand };
 }
