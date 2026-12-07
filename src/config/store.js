@@ -12,6 +12,14 @@ import { assertProjectPath } from "../system/paths.js";
 export const configFilename = "devella-config.json";
 
 /**
+ * Check for a plain JSON object.
+ *
+ * @param {*} value Candidate value.
+ * @returns {boolean} Whether the value is a non-null, non-array object.
+ */
+const isObject = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+
+/**
  * Read the saved wizard configuration, returning null when it does not exist.
  *
  * @param {string} rootDir Absolute project directory containing the config file.
@@ -47,13 +55,17 @@ export function parseConfig(text) {
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw new Error("Saved configuration must be a JSON object.");
 
-  for (const section of ["ddev", "wordpress", "plugin", "theme", "devConfig"]) {
-    if (
-      Object.hasOwn(config, section) &&
-      (!config[section] || typeof config[section] !== "object" || Array.isArray(config[section]))
-    ) {
+  for (const section of ["ddev", "wordpress", "plugin", "theme", "git", "tooling", "devConfig"]) {
+    if (Object.hasOwn(config, section) && !isObject(config[section])) {
       throw new Error(`Saved configuration section ${section} must be an object.`);
     }
+  }
+
+  // The applied record is keyed by each tooling target's project-relative path.
+  const applied = config.tooling?.applied;
+
+  if (applied !== undefined && (!isObject(applied) || !Object.values(applied).every(isObject))) {
+    throw new Error("Saved configuration tooling.applied must map each target path to an object.");
   }
 
   return config;

@@ -12,6 +12,8 @@
 
 ### Changed
 
+- Added `git` and `tooling` sections to the saved configuration, validated like the other known sections. Their questions stay hidden until the installer acts on them.
+- A question's conditions and defaults now read only answers that still apply, so a stale saved answer, such as a custom theme after switching to a plugin project, no longer opens its follow-up questions.
 - Require Node.js 24.15 or later, matching Configra. `devella install` checks the running version before the Docker check and the wizard.
 - Renamed the project from DDEV Local WP Setup to Devella, including the npm package, the `ddev-wp` executable (now `devella`), Composer package, repository links, and saved `devella-config.json` filename.
 - Reorganized the CLI into explicit command, configuration, installation, template, and system modules using native JavaScript ESM.

@@ -10,6 +10,7 @@ import { runCommand as execute } from "../system/process.js";
 import { assertNodeVersion } from "../system/versions.js";
 import { preflight } from "./preflight.js";
 import { prepareFilesystem } from "./filesystem.js";
+import { findGitRoot } from "./git.js";
 import { prepareComposer } from "./integrations/composer.js";
 import { setupDdev } from "./integrations/ddev.js";
 import { setupWordPress } from "./integrations/wordpress.js";
@@ -37,8 +38,9 @@ export async function runInstaller({ rootDir, reporter, prompt, runCommand = exe
   const ask = prompt ?? (await createPrompt());
   await ensureDockerProvider({ rootDir, reporter, prompt: ask, runCommand });
 
-  const result = await runWizard({ rootDir, reporter, prompt: ask });
-  const settings = normalizeSettings(result.settings, rootDir);
+  const environment = await inspectEnvironment(rootDir);
+  const result = await runWizard({ rootDir, reporter, prompt: ask, environment });
+  const settings = normalizeSettings(result.settings, rootDir, environment);
   const context = { rootDir, settings, runCommand, reporter };
   await saveConfig(rootDir, result.settings, { restart: result.restart });
   context.facts = await preflight(context);
@@ -53,6 +55,16 @@ export async function runInstaller({ rootDir, reporter, prompt, runCommand = exe
   reporter.info("");
 
   return outcome;
+}
+
+/**
+ * Look up the facts that decide which wizard questions apply, without running any tool.
+ *
+ * @param {string} rootDir Absolute project directory.
+ * @returns {Promise<import("../config/settings.js").SettingsEnvironment>} Git layout and Configra availability.
+ */
+async function inspectEnvironment(rootDir) {
+  return { git: { root: await findGitRoot(rootDir) }, configra: false };
 }
 
 /**

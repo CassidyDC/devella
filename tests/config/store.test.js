@@ -8,7 +8,8 @@ import test from "node:test";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { configFilename, parseConfig, readConfigText, saveConfig } from "../../src/config/store.js";
-import { temporaryProject, savedSettings } from "../fixtures/project.js";
+import { collectSettings } from "../../src/cli/wizard.js";
+import { recordingReporter, temporaryProject, savedSettings } from "../fixtures/project.js";
 
 test("saved JSON retains unknown and deferred keys without administrator passwords", async (t) => {
   const root = await temporaryProject(t);
@@ -38,4 +39,44 @@ test("malformed saved configs fail clearly and are not silently replaced", async
   await writeFile(path.join(root, configFilename), "bad");
   await assert.rejects(saveConfig(root, savedSettings()), /invalid JSON/);
   assert.equal(await readConfigText(root), "bad");
+});
+
+test("Git and tooling sections, including the applied record, round-trip through the wizard and the store", async (t) => {
+  const root = await temporaryProject(t);
+
+  const settings = savedSettings({
+    git: { enabled: true },
+    tooling: {
+      enabled: true,
+      scope: "Site",
+      hooks: true,
+      commitMessages: "Conventional",
+      applied: { ".": { scope: "Site", children: [], commitMessages: "Conventional" } },
+    },
+  });
+
+  await saveConfig(root, settings);
+  const saved = parseConfig(await readConfigText(root));
+
+  assert.deepEqual(saved.git, settings.git);
+  assert.deepEqual(saved.tooling, settings.tooling);
+
+  const collected = await collectSettings(root, saved, {
+    reporter: recordingReporter().reporter,
+    prompt: async ({ name }) => ({ [name]: "password" }),
+  });
+
+  assert.deepEqual(collected.tooling, settings.tooling);
+  await saveConfig(root, collected);
+  assert.deepEqual(parseConfig(await readConfigText(root)), saved);
+});
+
+test("the new sections and the applied record must be objects", () => {
+  for (const text of [
+    '{"git": true}',
+    '{"tooling": []}',
+    '{"tooling": {"applied": []}}',
+    '{"tooling": {"applied": {".": 1}}}',
+  ])
+    assert.throws(() => parseConfig(text));
 });
