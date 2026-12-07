@@ -4,7 +4,7 @@
  */
 
 import { createRequire } from "node:module";
-import { createSettingsSchema } from "../config/settings.js";
+import { createSettingsSchema, isFieldActive } from "../config/settings.js";
 import { validateExecInstaller, validateField } from "../config/validation.js";
 import { configFilename, parseConfig, readConfigText } from "../config/store.js";
 
@@ -15,6 +15,8 @@ const sectionLabels = {
   wordpress: "WordPress",
   plugin: "Plugin",
   theme: "Theme",
+  git: "Git",
+  tooling: "Development Tooling",
   devConfig: "Development Config",
 };
 
@@ -107,16 +109,18 @@ export async function createPrompt() {
  *
  * @param {string} rootDir Project directory used to derive prompt defaults.
  * @param {object} existing Previously saved wizard settings.
- * @param {{prompt: (options: object) => Promise<object>, reporter: object}} adapters Prompt and output adapters.
+ * @param {{prompt: (options: object) => Promise<object>, reporter: object, environment?: import("../config/settings.js").SettingsEnvironment}} adapters Prompt and output adapters, and the Git layout and Configra availability.
  * @returns {Promise<object>} Complete settings object with the administrator password collected anew.
  * @throws {CancelledError|Error} If prompting is cancelled or a prompt operation fails.
  */
-export async function collectSettings(rootDir, existing, { prompt, reporter }) {
+export async function collectSettings(rootDir, existing, { prompt, reporter, environment }) {
   const settings = structuredClone(existing);
 
   if (settings.wordpress) delete settings.wordpress.adminPassword;
 
-  const schema = createSettingsSchema(rootDir);
+  const schema = createSettingsSchema(rootDir, environment);
+  // Conditions and defaults read only active answers, as normalization does, so a stale saved value can't open a question.
+  const active = Object.fromEntries(Object.keys(schema).map((section) => [section, {}]));
 
   for (const section of Object.keys(schema)) settings[section] ??= {};
 
@@ -124,11 +128,14 @@ export async function collectSettings(rootDir, existing, { prompt, reporter }) {
     let headingShown = false;
 
     for (const [name, field] of Object.entries(fields)) {
-      if (field.enabled && !field.enabled(settings)) continue;
+      if (!isFieldActive(field, active)) continue;
 
       const saved = settings[section][name];
 
-      if (Object.hasOwn(settings[section], name) && validateField(field, saved) === true) continue;
+      if (Object.hasOwn(settings[section], name) && validateField(field, saved) === true) {
+        active[section][name] = saved;
+        continue;
+      }
 
       if (!headingShown) {
         reporter.heading(`${sectionLabels[section]} Settings`);
@@ -142,7 +149,7 @@ export async function collectSettings(rootDir, existing, { prompt, reporter }) {
       // All validation uses field metadata, including type checks for saved values.
       void enabled;
       void validate;
-      const resolvedInitial = typeof initial === "function" ? initial(settings) : initial;
+      const resolvedInitial = typeof initial === "function" ? initial(active) : initial;
 
       if (field.choices) {
         options.choices = field.choices.map((choice) => (typeof choice === "object" ? { ...choice } : choice));
@@ -166,6 +173,7 @@ export async function collectSettings(rootDir, existing, { prompt, reporter }) {
         settings[section][name] =
           typeof answer[name] === "string" && !field.secret ? answer[name].trim() : answer[name];
 
+        active[section][name] = settings[section][name];
         break;
       }
     }
@@ -182,11 +190,11 @@ export async function collectSettings(rootDir, existing, { prompt, reporter }) {
 /**
  * Show the setup warning, collect answers, and confirm whether to run.
  *
- * @param {{rootDir: string, prompt: (options: object) => Promise<object>, reporter: object}} options Wizard dependencies.
+ * @param {{rootDir: string, prompt: (options: object) => Promise<object>, reporter: object, environment?: import("../config/settings.js").SettingsEnvironment}} options Wizard dependencies and the facts that decide which questions apply.
  * @returns {Promise<{settings: object, restart: boolean}>} Collected settings and config-restart choice.
  * @throws {CancelledError|Error} If the user exits or the saved config cannot be read.
  */
-export async function runWizard({ rootDir, prompt, reporter }) {
+export async function runWizard({ rootDir, prompt, reporter, environment }) {
   reporter.heading("Installation Wizard");
   reporter.warn(`Check the project directory before continuing: ${rootDir}`);
   reporter.warn("The installer will create files and configure this directory as a DDEV WordPress project.");
@@ -217,7 +225,7 @@ export async function runWizard({ rootDir, prompt, reporter }) {
     if (!restart) existing = parseConfig(text);
   }
 
-  const settings = await collectSettings(rootDir, existing, { prompt, reporter });
+  const settings = await collectSettings(rootDir, existing, { prompt, reporter, environment });
 
   reporter.info("");
   reporter.warn("All settings have been collected. The administrator password will not be saved.");

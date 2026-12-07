@@ -3,6 +3,7 @@
  * @file Define ordered installation wizard sections, fields, defaults, and hints.
  */
 
+import path from "node:path";
 import {
   generateNamespaceFromName,
   generateProjectNameFromDir,
@@ -49,13 +50,54 @@ const confirm = (message, options = {}) => ({ type: "confirm", message, initial:
 const select = (message, choices) => ({ type: "select", message, choices, initial: choices[0] });
 
 /**
+ * @typedef {object} SettingsEnvironment Facts about the host that decide which questions apply.
+ * The installer looks them up before the wizard runs and passes them in, so the schema reads no environment state.
+ * @property {{root: string|null}} git Nearest Git root of the project directory, found by the `.git` lookup.
+ * @property {boolean} configra Whether Devella can find Configra.
+ */
+
+/** Environment used when the installer supplies none: no Git repository and no Configra. */
+export const defaultEnvironment = Object.freeze({ git: Object.freeze({ root: null }), configra: false });
+
+/** Tooling scopes the bundled Configra supports. Standalone and child-local scopes need later Configra releases. */
+export const toolingScopes = ["Site"];
+
+/** Commit-message checks offered when Git hooks are activated. */
+export const commitMessageModes = ["Plain", "Conventional", "Off"];
+
+/**
+ * Decide whether a field is asked and enters execution settings.
+ * A hidden field belongs to an installer stage that doesn't act on it yet, so it is never active.
+ *
+ * @param {object} field Field metadata from the settings schema.
+ * @param {object} settings Active settings collected so far, in schema order.
+ * @returns {boolean} Whether the field is active.
+ */
+export function isFieldActive(field, settings) {
+  return !field.hidden && (!field.enabled || !!field.enabled(settings));
+}
+
+/**
  * Build the declarative wizard fields for a project directory.
  * The schema contains plain metadata and does not read environment state or render prompts.
  *
  * @param {string} rootDir Project directory used to derive default names and paths.
+ * @param {SettingsEnvironment} [environment=defaultEnvironment] Git layout and Configra availability.
  * @returns {object} Ordered wizard sections and their field definitions.
  */
-export function createSettingsSchema(rootDir) {
+export function createSettingsSchema(rootDir, environment = defaultEnvironment) {
+  const projectRoot = path.resolve(rootDir);
+  const gitRoot = environment.git?.root ?? null;
+
+  /**
+   * Decide whether each tooling target will be the root of a Git repository.
+   * A project inside a larger repository is never initialized, so it can't have hooks.
+   *
+   * @param {object} settings Active settings collected so far.
+   * @returns {boolean} Whether hooks can be activated.
+   */
+  const targetsAreGitRoots = (settings) => gitRoot === projectRoot || (gitRoot === null && !!settings.git.enabled);
+
   /**
    * Build the conditional fields shared by custom theme and plugin settings.
    *
@@ -193,6 +235,38 @@ export function createSettingsSchema(rootDir) {
       defaultTheme: confirm("Include the default WordPress theme as a fallback?", {
         hint: "Keeps a stock theme available if a custom theme has an error.",
       }),
+    },
+    git: {
+      enabled: confirm("Initialize Git repositories?", {
+        hint: "Creates a repository at the project root with a .gitignore for the site.",
+        hidden: true,
+        // Only a project that isn't in a repository yet can be initialized.
+        enabled: () => gitRoot === null,
+      }),
+    },
+    tooling: {
+      enabled: confirm("Set up development tooling with Configra?", {
+        hint: "Configra adds linting, formatting, and static analysis, and installs the tools they need.",
+        hidden: true,
+        enabled: () => environment.configra,
+      }),
+      scope: {
+        ...select("Where should tooling be configured?", toolingScopes),
+        hint: "Site tooling's PHPStan sees sibling plugins and themes; standalone tooling sees only the WordPress stubs.",
+        hidden: true,
+        enabled: ({ tooling }) => tooling.enabled && toolingScopes.length > 1,
+      },
+      hooks: confirm("Activate Git hooks for linting and formatting?", {
+        hint: "Checks staged files before each commit.",
+        hidden: true,
+        enabled: (settings) => settings.tooling.enabled && targetsAreGitRoots(settings),
+      }),
+      commitMessages: {
+        ...select("How should the commit-message hook check subjects?", commitMessageModes),
+        hint: "Plain: a sentence-style subject of at most 72 characters, without a type prefix or trailing period.",
+        hidden: true,
+        enabled: ({ tooling }) => tooling.enabled && tooling.hooks,
+      },
     },
     devConfig: {
       docs: confirm("Add a `wp-content/docs` directory with a `TODO.md` file?", {

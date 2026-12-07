@@ -33,7 +33,7 @@ Preflight performs no project writes. A failed later stage stops subsequent stag
 
 ## Settings compatibility
 
-The saved filename remains `devella-config.json`, with the existing `ddev`, `wordpress`, `plugin`, `theme`, and `devConfig` sections. Missing sections are collected normally; sections present with invalid shapes, or invalid JSON, must be corrected or replaced by choosing to start from scratch.
+The saved filename remains `devella-config.json`, with the `ddev`, `wordpress`, `plugin`, `theme`, `git`, `tooling`, and `devConfig` sections. The `git` and `tooling` sections hold the Git and Configra tooling answers, and `tooling.applied` records the tooling settings of each successful tooling run, keyed by the target's project-relative path. The wizard never asks about `tooling.applied`. The Git and tooling questions stay hidden until the installer acts on them. Missing sections are collected normally; sections present with invalid shapes, or invalid JSON, must be corrected or replaced by choosing to start from scratch.
 
 Unknown and deferred keys are preserved when continuing, but only enabled, known fields enter execution settings. Disabled custom theme/plugin fields and debug paths do not trigger filesystem creation. Disabling logging sets `WP_DEBUG_LOG` to false.
 

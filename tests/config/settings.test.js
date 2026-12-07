@@ -7,7 +7,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { collectSettings } from "../../src/cli/wizard.js";
 import { normalizeSettings } from "../../src/config/normalize.js";
+import { createSettingsSchema, isFieldActive } from "../../src/config/settings.js";
+import { validateField } from "../../src/config/validation.js";
 import { savedSettings, recordingReporter } from "../fixtures/project.js";
+
+/**
+ * List the tooling fields of the default schema.
+ *
+ * @returns {object[]} Tooling field definitions.
+ */
+const toolingFields = () => Object.values(createSettingsSchema("/tmp/test-site").tooling);
 
 test("disabled logging needs no path and inactive custom settings never execute", () => {
   const raw = savedSettings({
@@ -74,4 +83,101 @@ test("normalization rejects invalid saved values, choices, and paths", () => {
   ]) {
     assert.throws(() => normalizeSettings(savedSettings(changes), "/tmp/test-site"));
   }
+});
+
+test("a stale answer to a question that no longer applies doesn't open its follow-up questions", async () => {
+  const raw = savedSettings({
+    wordpress: { projectType: "Plugin" },
+    theme: { custom: true },
+    plugin: { custom: false },
+  });
+
+  const requested = [];
+
+  await collectSettings("/tmp/test-site", raw, {
+    reporter: recordingReporter().reporter,
+    prompt: async ({ name }) => {
+      requested.push(name);
+      return { [name]: name === "adminPassword" ? "password" : undefined };
+    },
+  });
+
+  assert.deepEqual(requested, ["adminPassword"]);
+});
+
+test("Git and tooling questions stay hidden until their installer stages act on them", async () => {
+  const environment = { git: { root: null }, configra: true };
+  const raw = savedSettings();
+  const requested = [];
+
+  const settings = await collectSettings("/tmp/test-site", raw, {
+    environment,
+    reporter: recordingReporter().reporter,
+    prompt: async ({ name }) => {
+      requested.push(name);
+      return { [name]: "password" };
+    },
+  });
+
+  assert.deepEqual(requested, ["adminPassword"]);
+  assert.deepEqual(settings.git, {});
+  assert.deepEqual(settings.tooling, {});
+
+  const normalized = normalizeSettings(
+    { ...raw, git: { enabled: true }, tooling: { enabled: true, hooks: true } },
+    "/tmp/test-site",
+    environment,
+  );
+
+  assert.deepEqual(normalized.git, {});
+  assert.deepEqual(normalized.tooling, {});
+
+  for (const field of [...Object.values(createSettingsSchema("/tmp/test-site").git), ...toolingFields()]) {
+    assert.equal(isFieldActive(field, normalized), false);
+  }
+});
+
+test("the new fields are validated like other known fields", () => {
+  const { git, tooling } = createSettingsSchema("/tmp/test-site");
+  assert.equal(validateField(git.enabled, true), true);
+  assert.notEqual(validateField(git.enabled, "yes"), true);
+  assert.equal(validateField(tooling.enabled, false), true);
+  assert.equal(validateField(tooling.scope, "Site"), true);
+  assert.notEqual(validateField(tooling.scope, "Standalone plugin"), true);
+  assert.equal(validateField(tooling.hooks, true), true);
+  for (const mode of ["Plain", "Conventional", "Off"]) assert.equal(validateField(tooling.commitMessages, mode), true);
+  assert.notEqual(validateField(tooling.commitMessages, "plain"), true);
+});
+
+test("the Git and hooks conditions follow the injected Git lookup", () => {
+  const rootDir = "/tmp/test-site";
+
+  /**
+   * Read a field's condition with its hidden flag removed, as its installer stage will.
+   *
+   * @param {object} environment Git layout and Configra availability.
+   * @param {string} section Schema section name.
+   * @param {string} name Field name.
+   * @param {object} settings Active settings to evaluate.
+   * @returns {boolean} Whether the field would be asked.
+   */
+  const shown = (environment, section, name, settings) =>
+    isFieldActive({ ...createSettingsSchema(rootDir, environment)[section][name], hidden: false }, settings);
+
+  const noRepository = { git: { root: null }, configra: true };
+  const repositoryRoot = { git: { root: rootDir }, configra: true };
+  const largerRepository = { git: { root: "/tmp" }, configra: true };
+
+  assert.equal(shown(noRepository, "git", "enabled", {}), true);
+  assert.equal(shown(repositoryRoot, "git", "enabled", {}), false);
+  assert.equal(shown(largerRepository, "git", "enabled", {}), false);
+  assert.equal(shown(noRepository, "tooling", "hooks", { git: { enabled: true }, tooling: { enabled: true } }), true);
+  assert.equal(shown(noRepository, "tooling", "hooks", { git: { enabled: false }, tooling: { enabled: true } }), false);
+  assert.equal(shown(repositoryRoot, "tooling", "hooks", { git: {}, tooling: { enabled: true } }), true);
+  assert.equal(shown(largerRepository, "tooling", "hooks", { git: {}, tooling: { enabled: true } }), false);
+  assert.equal(shown(repositoryRoot, "tooling", "hooks", { git: {}, tooling: { enabled: false } }), false);
+  assert.equal(shown({ ...noRepository, configra: false }, "tooling", "enabled", {}), false);
+  assert.equal(shown(noRepository, "tooling", "scope", { tooling: { enabled: true } }), false);
+  assert.equal(shown(noRepository, "tooling", "commitMessages", { tooling: { enabled: true, hooks: true } }), true);
+  assert.equal(shown(noRepository, "tooling", "commitMessages", { tooling: { enabled: true, hooks: false } }), false);
 });

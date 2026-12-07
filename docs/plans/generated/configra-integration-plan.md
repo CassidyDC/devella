@@ -2,7 +2,7 @@
 
 This is the working plan for integrating Configra into `devella install`. It continues the v3 refactor, whose first part, the [CLI restructure](../archive/cli-restructure.md), is complete. Work through it under its [execution rules](#execution-rules), and record each decision under [Decisions](#decisions) in the commit that makes it.
 
-**Status:** Not started. Delivery stages 1–4 don't use Configra and can start now. Stages 5 and 6 are built against a packed Configra at or after its milestone J, run only inside the VM script, where the behavior Devella relies on is in place, without declaring it in `package.json`. They should be finished by Configra's milestone L, whose launch gates run Devella's tarball tests. Stage 7 adds the dependency and releases after Configra 0.1.0 is on npm.
+**Status:** In progress. Delivery stages 1–4 don't use Configra and can start now. Stages 5 and 6 are built against a packed Configra at or after its milestone J, run only inside the VM script, where the behavior Devella relies on is in place, without declaring it in `package.json`. They should be finished by Configra's milestone L, whose launch gates run Devella's tarball tests. Stage 7 adds the dependency and releases after Configra 0.1.0 is on npm.
 
 ## Summary
 
@@ -438,8 +438,9 @@ Check a stage off, and add a dated line under it, in the commit that completes i
 
 1. [ ] **Node and test scripts.** Node 24.15 requirement, including the check at the start of `install` and the CI matrix, and the `npm run test:vm` and `npm run test:install` scripts, listed in `AGENTS.md`. Confirm the Ubuntu image tag.
    - Done when: the Node check has its unit tests, `check.yml` tests 24.15.0 and the latest release, `npm run test:vm` creates and deletes only its own clones in a run of `npm run test:package`, `npm run test:install` completes a full install in the Ubuntu VM and on the Mac and leaves no DDEV project or throwaway directory behind, including after a forced failure, and the image tag is recorded under [Decisions](#decisions).
-2. [ ] **Wizard settings.** Wizard settings and validation, with the new prompts hidden.
+2. [x] **Wizard settings.** Wizard settings and validation, with the new prompts hidden.
    - Done when: the settings, their validation, and the hidden prompts have unit tests, and a saved configuration with the new sections round-trips.
+   - Done on 2026-12-07.
 3. [ ] **Starters.** Starter files, the DDEV `php_version` setting with its DDEV 1.24 preflight check, and formatting-preserving JSON writes.
    - Done when: the starter, DDEV, and JSON-write unit tests pass, and a full install through `npm run test:install` activates the starters, in the Ubuntu VM and on the Mac.
 4. [ ] **Git.** Git setup with its Git 2.0 preflight check, which turns on the Git question, and saving `devella-config.json` without the administrator's username and email.
@@ -465,3 +466,9 @@ Recorded on 2026-12-01 by the owner. Add later decisions here, dated, in the com
 - **Terminal and desktop checks.** Automated in the Ubuntu VM: the conflict replay under `script -qec`, and a `xdg-open` and `BROWSER` stub that records the dashboard URL. No desktop image.
 - **Configra tarball.** Before 0.1.0, the VM script takes a Configra tarball path, produced with `npm pack` in Configra's repository. Configra is never linked into the Mac's checkout.
 - **CI.** Keep `check.yml` on a standard runner as a second check. The repository is public, so it isn't billed. Don't add larger runners, and keep a CI job for the cross-repository test optional.
+
+Recorded on 2026-12-07 during the stages.
+
+- **Hidden questions.** A settings field marked `hidden` is never asked, validated, or executed. Stage 4 removes the mark from `git.enabled`, and stage 5 from the tooling fields. While the scope question is skipped, normalization sets `tooling.scope` to Site when tooling is on.
+- **Conditions read active answers.** A question's condition and default read only answers that are active in this run, the same view normalization builds, so the wizard and the installer can't disagree, and a stale saved answer can't open a question. This also fixes stale custom theme or plugin answers asking their follow-up questions after the project type changed.
+- **Git lookup.** `findGitRoot` in `src/install/git.js` lands in stage 2, because the wizard's conditions need it. The installer runs it before the wizard and passes the result in with Configra's availability, which stays `false` until stage 5 adds the resolver.

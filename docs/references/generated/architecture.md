@@ -21,7 +21,7 @@ Use direct imports. Configuration metadata does not import terminal components o
 
 `runCli(argv, dependencies)` parses an explicit argument array, validates it, and returns an exit code. The executable wrapper is the only place that reads `process.argv` and sets `process.exitCode`.
 
-The wizard clones reusable saved settings, validates known enabled fields, and returns new raw settings. Unknown and deferred values remain in this raw representation for persistence. Passwords are always recollected. Enquirer cancellation is translated to `CancelledError`; helpers never terminate the process.
+The installer looks up the facts that decide which questions apply, the nearest Git root through a `.git` search and whether Configra can be found, and passes them to the schema as its environment, so the schema itself reads no environment state. A field marked `hidden` belongs to a stage that doesn't act on it yet and is never asked or executed. The wizard clones reusable saved settings, validates known enabled fields, and returns new raw settings. Unknown and deferred values remain in this raw representation for persistence. Passwords are always recollected. Enquirer cancellation is translated to `CancelledError`; helpers never terminate the process.
 
 `normalizeSettings` projects raw settings into a fresh execution object containing only enabled, known, valid fields. It converts paths to project-relative paths, normalizes environment/development modes, and resolves debug dependencies. This object is never saved over the original representation.
 
