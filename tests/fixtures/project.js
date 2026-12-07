@@ -49,6 +49,7 @@ export function savedSettings(overrides = {}) {
     },
     plugin: { ai1wm: true },
     theme: { custom: false, defaultTheme: true },
+    git: { enabled: false },
     devConfig: { docs: true },
   };
 
@@ -56,6 +57,13 @@ export function savedSettings(overrides = {}) {
 
   return settings;
 }
+
+/** Answers to the administrator questions, which the wizard asks on every run because they're never saved. */
+export const credentialAnswers = Object.freeze({
+  adminUsername: "admin",
+  adminPassword: "password",
+  adminEmail: "admin@example.test",
+});
 
 /**
  * Create a reporter stub that records calls as named events.
@@ -73,6 +81,9 @@ export function recordingReporter() {
   );
   return { events, reporter };
 }
+
+/** Version output for tools whose version preflight compares. */
+const defaultVersions = { ddev: "ddev version v1.25.6\n", git: "git version 2.54.0\n" };
 
 /**
  * Create a subprocess stub that records calls and delegates results to a handler.
@@ -95,8 +106,8 @@ export function commandRunner(
    */
   const runCommand = async (command, args, options) => {
     calls.push({ command, args, options });
-    // Preflight compares the DDEV version, so report a supported one unless the handler says otherwise.
-    const stdout = command === "ddev" && args[0] === "--version" ? "ddev version v1.25.6\n" : "";
+    // Preflight compares DDEV and Git versions, so report supported ones unless the handler says otherwise.
+    const stdout = args[0] === "--version" ? (defaultVersions[command] ?? "") : "";
     return { stdout, stderr: "", exitCode: 0, signal: null, ...(await handler(command, args, options)) };
   };
   return { calls, runCommand };

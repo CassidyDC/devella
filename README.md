@@ -36,11 +36,13 @@ The CLI checks that a Docker provider is running before showing setup questions.
 - Optionally create custom theme and plugin directories, `wp-content/docs/TODO.md`, and Spatie Ray connection files.
 - Add starter files to a new or empty custom theme or plugin directory, and activate them on a fresh install. Starters declare `Requires PHP: 8.4`, and new DDEV projects use PHP 8.4.
 
-Git initialization, development toolsets, and VS Code files are deferred. The wizard does not offer inactive features. Their existing saved configuration keys are retained when continuing with an existing config, but do not trigger installation work.
+- Optionally initialize a Git repository at the project root, with a `.gitignore` that ignores WordPress core, Composer's `vendor`, uploads, logs, and third-party themes and plugins, while tracking the custom theme and plugin and `devella-config.json`.
+
+Development toolsets and VS Code files are deferred. The wizard does not offer inactive features. Their existing saved configuration keys are retained when continuing with an existing config, but do not trigger installation work.
 
 ## Saved settings and reruns
 
-Settings are saved to `devella-config.json` after you confirm `run` and before preflight checks. If a requirement such as Docker is unavailable, rerun the wizard and continue with the saved answers. The administrator password is never saved and is requested again on each run; credentials are applied only when installing a new site.
+Settings are saved to `devella-config.json` after you confirm `run` and before preflight checks. If a requirement such as Docker is unavailable, rerun the wizard and continue with the saved answers. `devella-config.json` is meant to be committed, so the administrator username, password, and email are never saved and are requested again on each run; credentials are applied only when installing a new site.
 
 When a saved configuration exists, choose to continue with it or start from scratch. Continuing validates known values and prompts for missing or invalid answers. Starting from scratch saves a numbered `.bak` copy when installation begins.
 

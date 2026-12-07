@@ -239,7 +239,6 @@ export function createSettingsSchema(rootDir, environment = defaultEnvironment) 
     git: {
       enabled: confirm("Initialize Git repositories?", {
         hint: "Creates a repository at the project root with a .gitignore for the site.",
-        hidden: true,
         // Only a project that isn't in a repository yet can be initialized.
         enabled: () => gitRoot === null,
       }),

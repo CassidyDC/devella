@@ -12,6 +12,9 @@ import { assertProjectPath } from "../system/paths.js";
 
 export const configFilename = "devella-config.json";
 
+/** WordPress settings that are never saved and are asked for on every run. */
+export const unsavedKeys = ["adminUsername", "adminPassword", "adminEmail"];
+
 /**
  * Check for a plain JSON object.
  *
@@ -73,7 +76,9 @@ export function parseConfig(text) {
 }
 
 /**
- * Save raw wizard settings, retaining deferred keys but never the administrator password.
+ * Save raw wizard settings, retaining deferred keys but never the administrator's credentials.
+ * The file is committed to the site repository, so the administrator username, password, and email are
+ * dropped on every save, including from a file saved before they were left out.
  *
  * @param {string} rootDir Absolute project directory in which to save the config.
  * @param {object} settings Raw settings collected by the wizard.
@@ -84,7 +89,9 @@ export async function saveConfig(rootDir, settings, { restart = false } = {}) {
   const filename = await assertProjectPath(rootDir, configFilename);
   const config = structuredClone(settings);
 
-  if (config.wordpress) delete config.wordpress.adminPassword;
+  if (config.wordpress) {
+    for (const key of unsavedKeys) delete config.wordpress[key];
+  }
 
   const previous = await readConfigText(rootDir);
 

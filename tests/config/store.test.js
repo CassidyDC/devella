@@ -9,7 +9,7 @@ import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { configFilename, parseConfig, readConfigText, saveConfig } from "../../src/config/store.js";
 import { collectSettings } from "../../src/cli/wizard.js";
-import { recordingReporter, temporaryProject, savedSettings } from "../fixtures/project.js";
+import { credentialAnswers, recordingReporter, temporaryProject, savedSettings } from "../fixtures/project.js";
 
 test("saved JSON retains unknown and deferred keys without administrator passwords", async (t) => {
   const root = await temporaryProject(t);
@@ -63,7 +63,7 @@ test("Git and tooling sections, including the applied record, round-trip through
 
   const collected = await collectSettings(root, saved, {
     reporter: recordingReporter().reporter,
-    prompt: async ({ name }) => ({ [name]: "password" }),
+    prompt: async ({ name }) => ({ [name]: credentialAnswers[name] }),
   });
 
   assert.deepEqual(collected.tooling, settings.tooling);
@@ -79,4 +79,16 @@ test("the new sections and the applied record must be objects", () => {
     '{"tooling": {"applied": {".": 1}}}',
   ])
     assert.throws(() => parseConfig(text));
+});
+
+test("the administrator's username and email are dropped on save, including from an older file", async (t) => {
+  const root = await temporaryProject(t);
+
+  await writeFile(path.join(root, configFilename), JSON.stringify(savedSettings(), null, 2));
+  assert.equal(parseConfig(await readConfigText(root)).wordpress.adminEmail, "admin@example.test");
+  await saveConfig(root, savedSettings());
+  const saved = parseConfig(await readConfigText(root));
+
+  for (const key of ["adminUsername", "adminPassword", "adminEmail"]) assert.equal(saved.wordpress[key], undefined);
+  assert.equal(saved.wordpress.siteTitle, "Test Site");
 });

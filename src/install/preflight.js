@@ -11,7 +11,7 @@ import { configFilename } from "../config/store.js";
 import { projectDirectories, projectFiles, readOptionalFile } from "./filesystem.js";
 import { renderIndex } from "./templates/wordpress.js";
 import { readDdevPhpVersion, updateDdevConfig } from "./integrations/ddev.js";
-import { meetsMinimum, minimumDdevVersion } from "../system/versions.js";
+import { meetsMinimum, minimumDdevVersion, minimumVersions } from "../system/versions.js";
 import { readComposer } from "./integrations/composer.js";
 
 /**
@@ -119,14 +119,22 @@ export async function preflight(context) {
   reporter.warn("Checking Installation Requirements");
 
   const versions = {};
+  const { git, tooling } = context.settings;
+  const usesGit = !!(git.enabled || tooling.hooks);
 
-  for (const command of ["ddev", "composer", "docker"]) {
+  for (const command of ["ddev", "composer", "docker", ...(usesGit ? ["git"] : [])]) {
     versions[command] = (await runCommand(command, ["--version"], { cwd: rootDir, output: "capture" })).stdout;
   }
 
   if (!meetsMinimum(versions.ddev, minimumDdevVersion)) {
     throw new Error(
       `DDEV ${minimumDdevVersion} or later is required for PHP 8.4 support, but found: ${versions.ddev.trim() || "no version"}. Upgrade DDEV, then rerun the installer.`,
+    );
+  }
+
+  if (usesGit && !meetsMinimum(versions.git, minimumVersions.git)) {
+    throw new Error(
+      `Git ${minimumVersions.git} or later is required, but found: ${versions.git.trim() || "no version"}. Upgrade Git, then rerun the installer.`,
     );
   }
 

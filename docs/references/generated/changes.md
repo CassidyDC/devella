@@ -21,7 +21,8 @@ This document summarizes the user visible changes introduced by the v3 refactor.
 - New DDEV projects use PHP 8.4. An existing project's `php_version` is never changed; when it's below 8.4 and a starter is created, the installer warns that the starter won't activate and skips its activation.
 - Updates to `composer.json` and `devella-config.json` compare content, not text, and keep the file's indentation and line endings, so files formatted by the project's own Prettier aren't rewritten.
 - Existing generated files are preserved. Reruns skip WordPress core installation and new-install cleanup, preserve existing content and credentials, and avoid duplicate managed DDEV hooks.
-- Git initialization, development toolsets, and VS Code setup remain deferred. Their old saved configuration keys are preserved when continuing an existing configuration.
+- The wizard asks whether to initialize Git repositories when the project isn't in a repository yet. The site repository gets a `.gitignore` with Devella's site entries in a marked block: the WordPress core directory, `/vendor/`, uploads, the log directory, All-in-One WP Migration backups, third-party themes and plugins except the custom ones, `wp-config-ddev.php`, and numbered config backups. An existing `.gitignore` keeps the user's lines and order. A project that is already a repository root isn't initialized again, and a project inside a larger repository is never initialized; it still gets the `.gitignore`.
+- Development toolsets and VS Code setup remain deferred. Their old saved configuration keys are preserved when continuing an existing configuration.
 
 ## Color and terminal output
 
@@ -33,8 +34,9 @@ This document summarizes the user visible changes introduced by the v3 refactor.
 
 - Devella requires Node.js 24.15 or later. `devella install` checks the running version before anything else and stops with an explanation on an older release.
 - Before showing setup questions, the CLI checks Docker and asks the user to start the provider and retry if it is unavailable.
-- The final `run` confirmation saves the collected settings before preflight checks. The config omits the administrator password, so a rerun can reuse other answers after a missing Docker or other preflight requirement is fixed.
-- Existing configurations can be continued or replaced. Continuing validates known values and asks again for missing or invalid settings; the password is always requested again.
+- The final `run` confirmation saves the collected settings before preflight checks. The config omits the administrator username, password, and email, because it's meant to be committed, so a rerun can reuse other answers after a missing Docker or other preflight requirement is fixed.
+- Existing configurations can be continued or replaced. Continuing validates known values and asks again for missing or invalid settings; the administrator username, password, and email are always requested again.
+- Preflight requires Git 2.0 or later when Git setup is on.
 - Preflight requires DDEV 1.24.0 or later, the first release with full PHP 8.4 support.
 - Preflight checks project paths, existing files, Composer and DDEV configuration, required commands, Docker availability, and project registration before generated setup files or external setup commands are changed.
 - The installer then prepares project files, Composer dependencies, DDEV, and WordPress in sequence. A failed step stops later work; completed external operations are not automatically rolled back.

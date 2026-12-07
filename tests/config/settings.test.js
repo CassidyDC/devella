@@ -9,7 +9,7 @@ import { collectSettings } from "../../src/cli/wizard.js";
 import { normalizeSettings } from "../../src/config/normalize.js";
 import { createSettingsSchema, isFieldActive } from "../../src/config/settings.js";
 import { validateField } from "../../src/config/validation.js";
-import { savedSettings, recordingReporter } from "../fixtures/project.js";
+import { credentialAnswers, savedSettings, recordingReporter } from "../fixtures/project.js";
 
 /**
  * List the tooling fields of the default schema.
@@ -41,7 +41,12 @@ test("disabled logging needs no path and inactive custom settings never execute"
 test("saved fields are revalidated; missing fields and passwords are collected", async () => {
   const raw = savedSettings({ ddev: { localhost: "false" }, wordpress: { adminEmail: 42 }, devConfig: { git: true } });
   const requested = [];
-  const answers = { localhost: false, adminEmail: "fixed@example.test", adminPassword: "new-secret" };
+  const answers = {
+    ...credentialAnswers,
+    localhost: false,
+    adminEmail: "fixed@example.test",
+    adminPassword: "new-secret",
+  };
 
   const settings = await collectSettings("/tmp/test-site", raw, {
     reporter: recordingReporter().reporter,
@@ -51,7 +56,7 @@ test("saved fields are revalidated; missing fields and passwords are collected",
     },
   });
 
-  assert.deepEqual(requested, ["localhost", "adminPassword", "adminEmail"]);
+  assert.deepEqual(requested, ["localhost", "adminUsername", "adminPassword", "adminEmail"]);
   assert.equal(settings.devConfig.git, true);
   assert.equal(settings.wordpress.adminPassword, "new-secret");
   assert.equal(raw.wordpress.adminPassword, "test-password");
@@ -65,11 +70,16 @@ test("conditional prompts skip stale disabled values and resolve dependent defau
     reporter: recordingReporter().reporter,
     prompt: async ({ name, initial }) => {
       requested.push(name);
-      return { [name]: name === "adminPassword" ? "password" : initial };
+      return { [name]: credentialAnswers[name] ?? initial };
     },
   });
 
-  assert.deepEqual(requested, ["adminPassword", "useNamespace", "customSlug", "customNamespace"]);
+  assert.deepEqual(requested, [
+    ...Object.keys(credentialAnswers),
+    "useNamespace",
+    "customSlug",
+    "customNamespace",
+  ]);
   assert.equal(result.theme.customSlug, "my-theme");
   assert.equal(result.theme.customNamespace, "CassidyDC\\MyTheme");
 });
@@ -98,29 +108,29 @@ test("a stale answer to a question that no longer applies doesn't open its follo
     reporter: recordingReporter().reporter,
     prompt: async ({ name }) => {
       requested.push(name);
-      return { [name]: name === "adminPassword" ? "password" : undefined };
+      return { [name]: credentialAnswers[name] };
     },
   });
 
-  assert.deepEqual(requested, ["adminPassword"]);
+  assert.deepEqual(requested, Object.keys(credentialAnswers));
 });
 
-test("Git and tooling questions stay hidden until their installer stages act on them", async () => {
+test("the Git question is asked, and tooling questions stay hidden until the tooling stage acts on them", async () => {
   const environment = { git: { root: null }, configra: true };
-  const raw = savedSettings();
+  const raw = { ...savedSettings(), git: {} };
   const requested = [];
 
   const settings = await collectSettings("/tmp/test-site", raw, {
     environment,
     reporter: recordingReporter().reporter,
-    prompt: async ({ name }) => {
+    prompt: async ({ name, initial }) => {
       requested.push(name);
-      return { [name]: "password" };
+      return { [name]: credentialAnswers[name] ?? initial };
     },
   });
 
-  assert.deepEqual(requested, ["adminPassword"]);
-  assert.deepEqual(settings.git, {});
+  assert.deepEqual(requested, [...Object.keys(credentialAnswers), "enabled"]);
+  assert.deepEqual(settings.git, { enabled: true });
   assert.deepEqual(settings.tooling, {});
 
   const normalized = normalizeSettings(
@@ -129,10 +139,10 @@ test("Git and tooling questions stay hidden until their installer stages act on 
     environment,
   );
 
-  assert.deepEqual(normalized.git, {});
+  assert.deepEqual(normalized.git, { enabled: true });
   assert.deepEqual(normalized.tooling, {});
 
-  for (const field of [...Object.values(createSettingsSchema("/tmp/test-site").git), ...toolingFields()]) {
+  for (const field of toolingFields()) {
     assert.equal(isFieldActive(field, normalized), false);
   }
 });

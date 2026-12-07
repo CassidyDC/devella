@@ -232,11 +232,14 @@ test("JSON files formatted by the project's Prettier keep their layout", async (
   assert.equal(rewritten, formatted.replaceAll("\n", "\r\n"));
   await writeFile(
     path.join(ctx.rootDir, configFilename),
-    stringifyJson(savedSettings({ wordpress: { adminPassword: undefined } }), {
-      indent: "\t",
-      eol: "\n",
-      finalNewline: true,
-    }),
+    stringifyJson(
+      savedSettings({ wordpress: { adminUsername: undefined, adminPassword: undefined, adminEmail: undefined } }),
+      {
+        indent: "\t",
+        eol: "\n",
+        finalNewline: true,
+      },
+    ),
   );
   const before = await readFile(path.join(ctx.rootDir, configFilename), "utf8");
 
