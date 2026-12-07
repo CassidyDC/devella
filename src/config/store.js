@@ -7,7 +7,7 @@ import { constants } from "node:fs";
 import { copyFile, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { detectJsonStyle, stringifyJson } from "../system/json.js";
+import { detectJsonStyle, parseJson, stringifyJson } from "../system/json.js";
 import { assertProjectPath } from "../system/paths.js";
 
 export const configFilename = "devella-config.json";
@@ -51,7 +51,7 @@ export function parseConfig(text) {
   let config;
 
   try {
-    config = JSON.parse(text);
+    config = parseJson(text);
   } catch {
     throw new Error(`Cannot read ${configFilename}: invalid JSON. Fix the file or restart the wizard from scratch.`);
   }

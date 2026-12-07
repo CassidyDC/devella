@@ -5,7 +5,7 @@
 
 import { writeFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
-import { detectJsonStyle, stringifyJson } from "../../system/json.js";
+import { detectJsonStyle, parseJson, stringifyJson } from "../../system/json.js";
 import { assertProjectPath } from "../../system/paths.js";
 import { readOptionalFile } from "../filesystem.js";
 import { renderComposer } from "../templates/composer.js";
@@ -21,7 +21,7 @@ export function readComposer(text) {
   let composer;
 
   try {
-    composer = JSON.parse(text);
+    composer = parseJson(text);
   } catch {
     throw new Error("composer.json contains invalid JSON. Fix it before installing.");
   }

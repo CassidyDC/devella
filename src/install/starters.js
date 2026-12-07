@@ -6,6 +6,7 @@
 import path from "node:path";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { assertProjectPath } from "../system/paths.js";
+import { parseJson } from "../system/json.js";
 import { meetsMinimum, parseVersion } from "../system/versions.js";
 import { readOptionalFile } from "./filesystem.js";
 import { newDdevPhpVersion } from "./integrations/ddev.js";
@@ -26,7 +27,7 @@ export async function lockedWordPressVersion(rootDir) {
   let lock;
 
   try {
-    lock = JSON.parse(text);
+    lock = parseJson(text);
   } catch {
     throw new Error("composer.lock is missing or invalid, so the WordPress version for starter headers is unknown.");
   }
