@@ -59,7 +59,7 @@ const select = (message, choices) => ({ type: "select", message, choices, initia
 /** Environment used when the installer supplies none: no Git repository and no Configra. */
 export const defaultEnvironment = Object.freeze({ git: Object.freeze({ root: null }), configra: false });
 
-/** Tooling scopes the bundled Configra supports. Standalone and child-local scopes need later Configra releases. */
+/** Tooling scopes the installer can set up. The standalone and child-local scopes join them with the tooling stage. */
 export const toolingScopes = ["Site"];
 
 /** Commit-message checks offered when Git hooks are activated. */
