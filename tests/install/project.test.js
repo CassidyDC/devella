@@ -14,8 +14,8 @@ import { prepareComposer } from "../../src/install/integrations/composer.js";
 import { renderIndex, renderWpCli } from "../../src/install/templates/wordpress.js";
 import { renderRay } from "../../src/install/templates/ray.js";
 import { assertProjectPath, projectRelativePath } from "../../src/system/paths.js";
-import { stringifyJson } from "../../src/system/json.js";
-import { configFilename, saveConfig } from "../../src/config/store.js";
+import { byteOrderMark, stringifyJson } from "../../src/system/json.js";
+import { configFilename, parseConfig, saveConfig } from "../../src/config/store.js";
 import { commandRunner, recordingReporter, savedSettings, temporaryProject } from "../fixtures/project.js";
 
 /**
@@ -230,6 +230,13 @@ test("JSON files formatted by the project's Prettier keep their layout", async (
   const rewritten = await readFile(filename, "utf8");
 
   assert.equal(rewritten, formatted.replaceAll("\n", "\r\n"));
+  // A byte-order mark, which Configra keeps too, is read and kept.
+  await writeFile(
+    filename,
+    `${byteOrderMark}${formatted.replace('"wordpress-install-dir": "wordpress"', '"wordpress-install-dir": "old"')}`,
+  );
+  await prepareComposer(ctx);
+  assert.equal(await readFile(filename, "utf8"), `${byteOrderMark}${formatted}`);
   await writeFile(
     path.join(ctx.rootDir, configFilename),
     stringifyJson(
@@ -247,4 +254,7 @@ test("JSON files formatted by the project's Prettier keep their layout", async (
   assert.equal(await readFile(path.join(ctx.rootDir, configFilename), "utf8"), before);
   await saveConfig(ctx.rootDir, { ...JSON.parse(before), extra: { kept: true } });
   assert.match(await readFile(path.join(ctx.rootDir, configFilename), "utf8"), /^\{\n\t"ddev": \{\n\t\t"projectName"/);
+  await writeFile(path.join(ctx.rootDir, configFilename), `${byteOrderMark}${before}`);
+  await saveConfig(ctx.rootDir, { ...parseConfig(`${byteOrderMark}${before}`), extra: { kept: true } });
+  assert.match(await readFile(path.join(ctx.rootDir, configFilename), "utf8"), /^\uFEFF\{\n\t"ddev"/);
 });
