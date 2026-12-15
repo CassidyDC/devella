@@ -22,8 +22,12 @@
  * contract test, `scripts/test-contract.js`, which sets up real sites with it.
  *
  * `--keep-configra-tarball <file>` saves the tarball a guest built from a checkout. `--only <tasks>` narrows a
- * run to some of its tasks, separated by commas: `unit`, `configra`, `contract`, and `install`.
+ * run to some of its tasks, separated by commas: `unit`, `configra`, `contract`, `install`, and `capture`.
  * `--cases <names>` narrows the contract test to some of its cases.
+ *
+ * The `capture` task runs only as `--only capture`, with a checkout, in the Ubuntu VM. It runs
+ * `scripts/capture-fixtures.js` and replaces the files under `tests/fixtures/configra/` with the documents that
+ * script recorded, for the commit. Any other run with a checkout stops when the fixtures came from another commit.
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -54,10 +58,19 @@ const nodeVersion = "24.15.0";
 const shareName = "devella";
 
 /** What a guest can run, in this order. `--only` narrows a run to some of them. */
-const taskNames = ["unit", "configra", "contract", "install"];
+const taskNames = ["unit", "configra", "contract", "install", "capture"];
 
 /** The tasks that need Configra, which a run without `--configra` leaves out. */
-const configraTasks = ["configra", "contract"];
+const configraTasks = ["configra", "contract", "capture"];
+
+/** The tasks that run only when `--only` names them, each alone. A capture rewrites the fixtures other tasks test with. */
+const optionalTasks = ["capture"];
+
+/** Where the fixtures the `capture` task records are committed. */
+const fixturesDirectory = path.join(root, "tests", "fixtures", "configra");
+
+/** Where the guest's capture leaves its bundle, so the host can read it out. */
+const guestBundle = '"$HOME/capture/bundle.json"';
 
 /** The commands every guest runs once Node.js, PHP, Composer, and Git are installed. */
 const prepareTree = [
@@ -162,6 +175,8 @@ const targets = [
     memory: 8192,
     cpu: 4,
     share: `/mnt/shared/${shareName}`,
+    // The fixtures are captured once, here, because the documents don't differ by operating system.
+    capture: true,
     provision: [
       "export DEBIAN_FRONTEND=noninteractive",
       "sudo mkdir -p /mnt/shared",
@@ -241,6 +256,7 @@ function guestScript(target, { tasks, configra, cases }) {
       `(cd "$HOME/consumer" && node --input-type=module -e ${shellQuote(versionCheck)})`,
     ]),
     ...task("contract", !!configra, [["node", "scripts/test-contract.js", ...cases.map(shellQuote)].join(" ")]),
+    ...task("capture", !!configra && !!target.capture, ["node scripts/capture-fixtures.js"]),
     ...task("install", fullInstalls, fullInstall),
     'if [ -n "$failed" ]; then echo "Failed tasks:$failed"; exit 1; fi',
   ].join("\n");
@@ -295,8 +311,15 @@ function parseArguments(argv) {
     throw new Error(`The ${needsConfigra.join(" and ")} task needs --configra.`);
   }
 
+  const alone = (options.tasks ?? []).filter((task) => optionalTasks.includes(task));
+
+  // The other tasks would test the fixtures from before the capture.
+  if (alone.length && options.tasks.length > 1) throw new Error(`The ${alone[0]} task needs a run of its own.`);
+
   // Without --only, a run includes every task it can: the ones that need Configra only when it's given.
-  options.tasks ??= taskNames.filter((task) => options.configra || !configraTasks.includes(task));
+  options.tasks ??= taskNames.filter(
+    (task) => !optionalTasks.includes(task) && (options.configra || !configraTasks.includes(task)),
+  );
 
   return options;
 }
@@ -304,12 +327,12 @@ function parseArguments(argv) {
 /**
  * Put Configra in the share for the guests, from its checkout or from a packed tarball.
  * A checkout is only read: the files of one commit are archived, and nothing is built or changed there. The commit
- * is resolved to its full ID once, so the archive and the printed ID agree even when the checkout's `HEAD` moves.
+ * is resolved to its full ID once, so the archive and the recorded ID agree even when the checkout's `HEAD` moves.
  *
  * @param {string} input Path of Configra's checkout or of a packed tarball.
  * @param {string} share Host directory shared with the guests.
  * @param {string|null} revision Commit to archive from a checkout, or null for its `HEAD`.
- * @returns {{form: "checkout"|"tarball", description: string}} The form, and a line that identifies what is tested.
+ * @returns {{form: "checkout"|"tarball", commit?: string, description: string}} The form, a checkout's full commit ID, and a line that identifies what is tested.
  * @throws {Error} If the path is missing, the commit is unknown or given with a tarball, or Git or tar fails.
  */
 function prepareConfigra(input, share, revision) {
@@ -335,7 +358,7 @@ function prepareConfigra(input, share, revision) {
 
     if (archived.status !== 0) throw new Error(`git archive failed: ${archived.stderr}`);
 
-    return { form: "checkout", description: `Configra at commit ${commit}` };
+    return { form: "checkout", commit, description: `Configra at commit ${commit}` };
   }
 
   if (revision)
@@ -382,6 +405,61 @@ function readGuestFile(name, file) {
   if (result.status !== 0) throw new Error(`Couldn't read ${file} from ${name}: ${result.stderr}`);
 
   return Buffer.from(result.stdout, "base64");
+}
+
+/**
+ * Replace the committed fixtures with the documents a guest captured.
+ * The bundle is parsed as JSON and each name is checked, so nothing else a guest printed can reach the checkout.
+ *
+ * @param {string} text The bundle the capture script wrote, as JSON text.
+ * @param {string} commit Configra commit the documents came from.
+ * @returns {number} How many documents were written.
+ * @throws {Error} If the bundle isn't JSON or names a file outside the fixtures directory.
+ */
+function writeFixtures(text, commit) {
+  const { configra, commands, files } = JSON.parse(text);
+  const names = Object.keys(files);
+  const invalid = names.filter((name) => !/^(?:schemas\/)?[a-z0-9][a-z0-9.-]*\.json$/.test(name));
+
+  if (invalid.length) throw new Error(`The capture named unexpected files: ${invalid.join(", ")}.`);
+
+  // Replace the last capture as a whole, so a document the script no longer records doesn't stay behind.
+  rmSync(fixturesDirectory, { recursive: true, force: true });
+
+  for (const name of names) {
+    const file = path.join(fixturesDirectory, name);
+
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, `${JSON.stringify(files[name], null, 2)}\n`);
+  }
+
+  const source = { commit, configra, commands };
+
+  writeFileSync(path.join(fixturesDirectory, "source.json"), `${JSON.stringify(source, null, 2)}\n`);
+
+  return names.length;
+}
+
+/**
+ * Check that the committed fixtures came from the Configra commit a run tests.
+ * Without captured fixtures there is nothing to compare.
+ *
+ * @param {string} commit Full ID of the Configra commit the run archived.
+ * @returns {void}
+ * @throws {Error} If the fixtures came from another commit.
+ */
+function assertFixtureCommit(commit) {
+  const source = path.join(fixturesDirectory, "source.json");
+
+  if (!existsSync(source)) return;
+
+  const captured = JSON.parse(readFileSync(source, "utf8")).commit;
+
+  if (captured !== commit) {
+    throw new Error(
+      `The fixtures came from Configra's commit ${captured}, and this run tests ${commit}. Capture them again with --only capture, or pass --configra-commit ${captured}.`,
+    );
+  }
 }
 
 /**
@@ -553,12 +631,18 @@ async function runTarget(target, share, logDirectory, run) {
 
     console.log(`[${target.os}] ${code === 0 ? "Passed" : `Failed with exit code ${code}`}`);
 
-    // The tarball is read out even when a task failed, because it doesn't depend on one.
+    // A tarball or a capture is read out even when another task failed, because neither depends on it.
     if (run.keepTarball && run.configra?.form === "checkout" && !tarballKept && guestHasFile(name, guestTarball)) {
       mkdirSync(path.dirname(run.keepTarball), { recursive: true });
       writeFileSync(run.keepTarball, readGuestFile(name, guestTarball));
       tarballKept = true;
       console.log(`[${target.os}] Saved the Configra tarball built in the guest to ${run.keepTarball}`);
+    }
+
+    if (run.tasks.includes("capture") && target.capture && guestHasFile(name, guestBundle)) {
+      const count = writeFixtures(readGuestFile(name, guestBundle).toString("utf8"), run.configra.commit);
+
+      console.log(`[${target.os}] Wrote ${count} captured documents to ${fixturesDirectory}`);
     }
 
     return code === 0;
@@ -615,6 +699,16 @@ mkdirSync(logDirectory, { recursive: true });
 try {
   packWorkingTree(share);
   const configra = options.configra ? prepareConfigra(options.configra, share, options.commit) : null;
+
+  if (options.tasks.includes("capture") && configra.form !== "checkout") {
+    throw new Error("The capture task needs Configra's checkout, because a tarball doesn't carry its commit.");
+  }
+
+  if (options.tasks.includes("capture") && !selected.some((target) => target.capture)) {
+    throw new Error("The capture task runs in the Ubuntu VM, which this run leaves out.");
+  }
+
+  if (configra?.form === "checkout" && !options.tasks.includes("capture")) assertFixtureCommit(configra.commit);
 
   const keepTarball = options.keepTarball ? path.resolve(options.keepTarball) : null;
   const results = [];

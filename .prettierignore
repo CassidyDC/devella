@@ -30,3 +30,7 @@
 
 # IGNORE MINIFIED FILES
 **/**.min.js
+
+# IGNORE CAPTURED FIXTURES
+# The capture writes these files, and a test reads them as Configra printed them.
+tests/fixtures/configra

@@ -1,0 +1,437 @@
+{
+  "version": 1,
+  "configra": "0.1.0",
+  "command": "update",
+  "status": "ok",
+  "exitCode": 0,
+  "dryRun": false,
+  "changes": [],
+  "conflicts": [],
+  "dependencies": {
+    "npm": {
+      "add": {},
+      "remove": []
+    },
+    "composer": {
+      "add": {},
+      "remove": []
+    }
+  },
+  "scripts": [
+    {
+      "name": "lint:md",
+      "command": "markdownlint-cli2 \"*.md\"",
+      "writes": false
+    },
+    {
+      "name": "lint:js",
+      "command": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern \"*.{js,mjs,cjs}\"",
+      "writes": false
+    },
+    {
+      "name": "lint:css",
+      "command": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"*.css\"",
+      "writes": false
+    },
+    {
+      "name": "lint:local",
+      "command": "npm run lint:md && npm run lint:js && npm run lint:css",
+      "writes": false
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint:local && npm --prefix wp-content/plugins/check-plugin run lint && npm --prefix wp-content/themes/check-theme run lint",
+      "writes": false
+    },
+    {
+      "name": "lint:fix",
+      "command": "markdownlint-cli2 --fix \"*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"*.{js,mjs,cjs}\" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"*.css\" && npm --prefix wp-content/plugins/check-plugin run lint:fix && npm --prefix wp-content/themes/check-theme run lint:fix",
+      "writes": true
+    },
+    {
+      "name": "format:check",
+      "command": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" && npm --prefix wp-content/plugins/check-plugin run format:check && npm --prefix wp-content/themes/check-theme run format:check",
+      "writes": false
+    },
+    {
+      "name": "format",
+      "command": "prettier --write --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" && npm --prefix wp-content/plugins/check-plugin run format && npm --prefix wp-content/themes/check-theme run format",
+      "writes": true
+    },
+    {
+      "name": "lint:md",
+      "command": "markdownlint-cli2 \"**/*.md\"",
+      "writes": false,
+      "package": "wp-content/plugins/check-plugin"
+    },
+    {
+      "name": "lint:js",
+      "command": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .",
+      "writes": false,
+      "package": "wp-content/plugins/check-plugin"
+    },
+    {
+      "name": "lint:css",
+      "command": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"**/*.css\"",
+      "writes": false,
+      "package": "wp-content/plugins/check-plugin"
+    },
+    {
+      "name": "lint:php-syntax",
+      "command": "node .configra/scripts/php-lint.mjs",
+      "writes": false,
+      "package": "wp-content/plugins/check-plugin"
+    },
+    {
+      "name": "lint:phpcs",
+      "command": "node .configra/scripts/php-tool.mjs phpcs",
+      "writes": false,
+      "package": "wp-content/plugins/check-plugin"
+    },
+    {
+      "name": "lint:phpstan",
+      "command": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress",
+      "writes": false,
+      "package": "wp-content/plugins/check-plugin"
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan",
+      "writes": false,
+      "package": "wp-content/plugins/check-plugin"
+    },
+    {
+      "name": "lint:fix",
+      "command": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf",
+      "writes": true,
+      "package": "wp-content/plugins/check-plugin"
+    },
+    {
+      "name": "format:check",
+      "command": "prettier --check --no-error-on-unmatched-pattern .",
+      "writes": false,
+      "package": "wp-content/plugins/check-plugin"
+    },
+    {
+      "name": "format",
+      "command": "prettier --write --no-error-on-unmatched-pattern .",
+      "writes": true,
+      "package": "wp-content/plugins/check-plugin"
+    },
+    {
+      "name": "lint:md",
+      "command": "markdownlint-cli2 \"**/*.md\"",
+      "writes": false,
+      "package": "wp-content/themes/check-theme"
+    },
+    {
+      "name": "lint:js",
+      "command": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern .",
+      "writes": false,
+      "package": "wp-content/themes/check-theme"
+    },
+    {
+      "name": "lint:css",
+      "command": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"**/*.css\"",
+      "writes": false,
+      "package": "wp-content/themes/check-theme"
+    },
+    {
+      "name": "lint:php-syntax",
+      "command": "node .configra/scripts/php-lint.mjs",
+      "writes": false,
+      "package": "wp-content/themes/check-theme"
+    },
+    {
+      "name": "lint:phpcs",
+      "command": "node .configra/scripts/php-tool.mjs phpcs",
+      "writes": false,
+      "package": "wp-content/themes/check-theme"
+    },
+    {
+      "name": "lint:phpstan",
+      "command": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress",
+      "writes": false,
+      "package": "wp-content/themes/check-theme"
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan",
+      "writes": false,
+      "package": "wp-content/themes/check-theme"
+    },
+    {
+      "name": "lint:fix",
+      "command": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf",
+      "writes": true,
+      "package": "wp-content/themes/check-theme"
+    },
+    {
+      "name": "format:check",
+      "command": "prettier --check --no-error-on-unmatched-pattern .",
+      "writes": false,
+      "package": "wp-content/themes/check-theme"
+    },
+    {
+      "name": "format",
+      "command": "prettier --write --no-error-on-unmatched-pattern .",
+      "writes": true,
+      "package": "wp-content/themes/check-theme"
+    }
+  ],
+  "hooks": [
+    {
+      "hook": "pre-commit",
+      "name": "prettier",
+      "run": "npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "markdownlint",
+      "run": "npx --no -- markdownlint-cli2 -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "eslint",
+      "run": "npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "stylelint",
+      "run": "npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "wp-content/plugins/check-plugin:prettier",
+      "run": "npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "wp-content/plugins/check-plugin:markdownlint",
+      "run": "npx --no -- markdownlint-cli2 -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "wp-content/plugins/check-plugin:eslint",
+      "run": "npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "wp-content/plugins/check-plugin:stylelint",
+      "run": "npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "wp-content/plugins/check-plugin:php-lint",
+      "run": "node .configra/scripts/php-lint.mjs -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "wp-content/plugins/check-plugin:phpcs",
+      "run": "node .configra/scripts/php-tool.mjs phpcs -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "wp-content/themes/check-theme:prettier",
+      "run": "npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "wp-content/themes/check-theme:markdownlint",
+      "run": "npx --no -- markdownlint-cli2 -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "wp-content/themes/check-theme:eslint",
+      "run": "npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "wp-content/themes/check-theme:stylelint",
+      "run": "npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "wp-content/themes/check-theme:php-lint",
+      "run": "node .configra/scripts/php-lint.mjs -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "wp-content/themes/check-theme:phpcs",
+      "run": "node .configra/scripts/php-tool.mjs phpcs -- {staged_files}"
+    },
+    {
+      "hook": "pre-push",
+      "name": "wp-content/plugins/check-plugin:phpstan",
+      "run": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress"
+    },
+    {
+      "hook": "pre-push",
+      "name": "wp-content/themes/check-theme:phpstan",
+      "run": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress"
+    },
+    {
+      "hook": "commit-msg",
+      "name": "commit-message",
+      "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
+    }
+  ],
+  "commands": [
+    {
+      "phase": "install",
+      "manager": "npm",
+      "executable": "npm",
+      "args": [
+        "install",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "cwd": ".",
+      "approved": true
+    },
+    {
+      "phase": "install",
+      "manager": "npm",
+      "executable": "npm",
+      "args": [
+        "install",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "cwd": "wp-content/plugins/check-plugin",
+      "approved": true
+    },
+    {
+      "phase": "install",
+      "manager": "npm",
+      "executable": "npm",
+      "args": [
+        "install",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "cwd": "wp-content/themes/check-theme",
+      "approved": true
+    },
+    {
+      "phase": "activate-hooks",
+      "executable": "npx",
+      "args": [
+        "--no",
+        "--",
+        "lefthook",
+        "install"
+      ],
+      "cwd": ".",
+      "approved": true
+    }
+  ],
+  "diagnostics": [],
+  "selections": {
+    "version": 1,
+    "project": "wordpress-site",
+    "layout": "nested",
+    "packages": [
+      "wp-content/plugins/check-plugin",
+      "wp-content/themes/check-theme"
+    ],
+    "overrides": {
+      "wp-content/plugins/check-plugin": {
+        "project": "wordpress-plugin"
+      },
+      "wp-content/themes/check-theme": {
+        "project": "wordpress-theme"
+      }
+    },
+    "languages": [
+      "javascript",
+      "css",
+      "php"
+    ],
+    "ui": [],
+    "standards": {
+      "javascript": "wordpress",
+      "css": "wordpress",
+      "php": "wordpress"
+    },
+    "tools": [
+      "editorconfig",
+      "gitignore",
+      "gitattributes",
+      "prettier",
+      "markdownlint",
+      "eslint",
+      "stylelint",
+      "php-lint",
+      "phpcs",
+      "phpstan",
+      "lefthook"
+    ],
+    "commitMessages": "plain",
+    "php": {
+      "targetVersion": "8.4"
+    },
+    "wordpress": {
+      "minimumVersion": "7.2",
+      "packages": {
+        "wp-content/plugins/check-plugin": {
+          "textDomain": "check-plugin",
+          "prefix": "check_plugin_"
+        },
+        "wp-content/themes/check-theme": {
+          "textDomain": "check-theme",
+          "prefix": "CassidyDC\\CheckTheme"
+        }
+      }
+    }
+  },
+  "phases": [
+    {
+      "phase": "apply",
+      "status": "skipped",
+      "message": "Everything is up to date."
+    },
+    {
+      "phase": "install",
+      "manager": "npm",
+      "status": "done",
+      "message": "Ran `npm install --ignore-scripts --no-audit --no-fund`."
+    },
+    {
+      "phase": "install",
+      "manager": "npm",
+      "status": "done",
+      "message": "Ran `npm install --ignore-scripts --no-audit --no-fund`.",
+      "cwd": "wp-content/plugins/check-plugin"
+    },
+    {
+      "phase": "install",
+      "manager": "npm",
+      "status": "done",
+      "message": "Ran `npm install --ignore-scripts --no-audit --no-fund`.",
+      "cwd": "wp-content/themes/check-theme"
+    },
+    {
+      "phase": "install",
+      "manager": "composer",
+      "status": "skipped",
+      "message": "The PHP tools are already installed from composer.lock.",
+      "cwd": "wp-content/plugins/check-plugin"
+    },
+    {
+      "phase": "install",
+      "manager": "composer",
+      "status": "skipped",
+      "message": "The PHP tools are already installed from composer.lock.",
+      "cwd": "wp-content/themes/check-theme"
+    },
+    {
+      "phase": "activate-hooks",
+      "status": "done",
+      "message": "Ran `npx --no -- lefthook install`."
+    }
+  ]
+}

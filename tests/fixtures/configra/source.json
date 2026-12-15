@@ -1,0 +1,392 @@
+{
+  "commit": "a83e89d15fb5644c7862ab47af72b55b1fe28539",
+  "configra": "0.1.0",
+  "commands": {
+    "version": {
+      "args": [
+        "--version",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "init-site": {
+      "args": [
+        "init",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "update-unchanged": {
+      "args": [
+        "update",
+        "--cwd",
+        "<target>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "update-conflict": {
+      "args": [
+        "update",
+        "--cwd",
+        "<target>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 2
+    },
+    "update-conflict-decided": {
+      "args": [
+        "update",
+        "--cwd",
+        "<target>",
+        "--install",
+        "--install-hooks",
+        "--decision",
+        ".configra/prettier.mjs=replace",
+        "--decision",
+        ".editorconfig=retain",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "decision-unknown": {
+      "args": [
+        "update",
+        "--cwd",
+        "<target>",
+        "--install",
+        "--install-hooks",
+        "--decision",
+        "no-such-file=retain",
+        "--json"
+      ],
+      "exitCode": 1
+    },
+    "update-merged": {
+      "args": [
+        "update",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "state-newer": {
+      "args": [
+        "update",
+        "--cwd",
+        "<target>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 1
+    },
+    "init-site-without-children": {
+      "args": [
+        "init",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "init-conflict": {
+      "args": [
+        "init",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 2
+    },
+    "init-conflict-decided": {
+      "args": [
+        "init",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--decision",
+        ".editorconfig=retain",
+        "--decision",
+        ".prettierrc.json=replace",
+        "--decision",
+        "package.json#/scripts/lint=replace",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "competing-conflict": {
+      "args": [
+        "init",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 2
+    },
+    "competing-retained": {
+      "args": [
+        "init",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--decision",
+        ".prettierrc.json=retain",
+        "--json"
+      ],
+      "exitCode": 1
+    },
+    "install-failed-npm": {
+      "args": [
+        "init",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 1
+    },
+    "update-after-failed-npm": {
+      "args": [
+        "update",
+        "--cwd",
+        "<target>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "install-failed-composer": {
+      "args": [
+        "init",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 1
+    },
+    "update-after-failed-composer": {
+      "args": [
+        "update",
+        "--cwd",
+        "<target>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "hooks-blocked": {
+      "args": [
+        "init",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 1
+    },
+    "init-standalone-theme": {
+      "args": [
+        "init",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "init-standalone-plugin": {
+      "args": [
+        "init",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "init-nested": {
+      "args": [
+        "init",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "update-nested-unchanged": {
+      "args": [
+        "update",
+        "--cwd",
+        "<target>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "update-nested-to-single": {
+      "args": [
+        "update",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "nested-removal-conflict": {
+      "args": [
+        "update",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 2
+    },
+    "nested-removal-decided": {
+      "args": [
+        "update",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--decision",
+        "wp-content/plugins/check-plugin/.configra/eslint.mjs=replace",
+        "--decision",
+        "wp-content/plugins/check-plugin/package.json#/scripts/lint=replace",
+        "--decision",
+        "wp-content/themes/check-theme/.configra/eslint.mjs=retain",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "update-nested-child-moved": {
+      "args": [
+        "update",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "init-moved-child": {
+      "args": [
+        "init",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 0
+    },
+    "update-unsafe-path": {
+      "args": [
+        "update",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 1
+    },
+    "install-failed-nested": {
+      "args": [
+        "init",
+        "--cwd",
+        "<target>",
+        "--config",
+        "<selections>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 1
+    },
+    "update-after-failed-nested": {
+      "args": [
+        "update",
+        "--cwd",
+        "<target>",
+        "--install",
+        "--install-hooks",
+        "--json"
+      ],
+      "exitCode": 0
+    }
+  }
+}

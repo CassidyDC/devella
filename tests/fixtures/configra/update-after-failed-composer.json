@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "configra": "0.1.0",
+  "command": "update",
+  "status": "ok",
+  "exitCode": 0,
+  "dryRun": false,
+  "changes": [],
+  "conflicts": [],
+  "dependencies": {
+    "npm": {
+      "add": {},
+      "remove": []
+    },
+    "composer": {
+      "add": {},
+      "remove": []
+    }
+  },
+  "scripts": [
+    {
+      "name": "lint:md",
+      "command": "markdownlint-cli2 \"wp-content/plugins/check-plugin/**/*.md\"",
+      "writes": false
+    },
+    {
+      "name": "lint:js",
+      "command": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern \"wp-content/plugins/check-plugin/**/*.{js,mjs,cjs}\"",
+      "writes": false
+    },
+    {
+      "name": "lint:css",
+      "command": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"wp-content/plugins/check-plugin/**/*.css\"",
+      "writes": false
+    },
+    {
+      "name": "lint:php-syntax",
+      "command": "node .configra/scripts/php-lint.mjs",
+      "writes": false
+    },
+    {
+      "name": "lint:phpcs",
+      "command": "node .configra/scripts/php-tool.mjs phpcs",
+      "writes": false
+    },
+    {
+      "name": "lint:phpstan",
+      "command": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress",
+      "writes": false
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan",
+      "writes": false
+    },
+    {
+      "name": "lint:fix",
+      "command": "markdownlint-cli2 --fix \"wp-content/plugins/check-plugin/**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"wp-content/plugins/check-plugin/**/*.{js,mjs,cjs}\" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"wp-content/plugins/check-plugin/**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf",
+      "writes": true
+    },
+    {
+      "name": "format:check",
+      "command": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" \"wp-content/plugins/check-plugin/**/*\"",
+      "writes": false
+    },
+    {
+      "name": "format",
+      "command": "prettier --write --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" \"wp-content/plugins/check-plugin/**/*\"",
+      "writes": true
+    }
+  ],
+  "hooks": [
+    {
+      "hook": "pre-commit",
+      "name": "prettier",
+      "run": "npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "markdownlint",
+      "run": "npx --no -- markdownlint-cli2 -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "eslint",
+      "run": "npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "stylelint",
+      "run": "npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "php-lint",
+      "run": "node .configra/scripts/php-lint.mjs -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "phpcs",
+      "run": "node .configra/scripts/php-tool.mjs phpcs -- {staged_files}"
+    },
+    {
+      "hook": "pre-push",
+      "name": "phpstan",
+      "run": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress"
+    },
+    {
+      "hook": "commit-msg",
+      "name": "commit-message",
+      "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
+    }
+  ],
+  "commands": [
+    {
+      "phase": "install",
+      "manager": "npm",
+      "executable": "npm",
+      "args": [
+        "install",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "cwd": ".",
+      "approved": true
+    },
+    {
+      "phase": "install",
+      "manager": "composer",
+      "executable": "composer",
+      "args": [
+        "update",
+        "dealerdirect/phpcodesniffer-composer-installer",
+        "phpstan/phpstan",
+        "squizlabs/php_codesniffer",
+        "szepeviktor/phpstan-wordpress",
+        "wp-coding-standards/wpcs",
+        "--with-dependencies",
+        "--minimal-changes",
+        "--no-scripts",
+        "--no-interaction",
+        "--no-progress"
+      ],
+      "cwd": ".",
+      "approved": true
+    },
+    {
+      "phase": "activate-hooks",
+      "executable": "npx",
+      "args": [
+        "--no",
+        "--",
+        "lefthook",
+        "install"
+      ],
+      "cwd": ".",
+      "approved": true
+    }
+  ],
+  "diagnostics": [],
+  "selections": {
+    "version": 1,
+    "project": "wordpress-site",
+    "packages": [
+      "wp-content/plugins/check-plugin"
+    ],
+    "languages": [
+      "javascript",
+      "css",
+      "php"
+    ],
+    "ui": [],
+    "standards": {
+      "javascript": "wordpress",
+      "css": "wordpress",
+      "php": "wordpress"
+    },
+    "tools": [
+      "editorconfig",
+      "gitignore",
+      "gitattributes",
+      "prettier",
+      "markdownlint",
+      "eslint",
+      "stylelint",
+      "php-lint",
+      "phpcs",
+      "phpstan",
+      "lefthook"
+    ],
+    "commitMessages": "plain",
+    "php": {
+      "targetVersion": "8.4"
+    },
+    "wordpress": {
+      "minimumVersion": "7.2",
+      "packages": {
+        "wp-content/plugins/check-plugin": {
+          "textDomain": "check-plugin",
+          "prefix": "check_plugin_"
+        }
+      }
+    }
+  },
+  "phases": [
+    {
+      "phase": "apply",
+      "status": "skipped",
+      "message": "Everything is up to date."
+    },
+    {
+      "phase": "install",
+      "manager": "npm",
+      "status": "done",
+      "message": "Ran `npm install --ignore-scripts --no-audit --no-fund`."
+    },
+    {
+      "phase": "install",
+      "manager": "composer",
+      "status": "done",
+      "message": "Ran `composer update dealerdirect/phpcodesniffer-composer-installer phpstan/phpstan squizlabs/php_codesniffer szepeviktor/phpstan-wordpress wp-coding-standards/wpcs --with-dependencies --minimal-changes --no-scripts --no-interaction --no-progress`."
+    },
+    {
+      "phase": "activate-hooks",
+      "status": "done",
+      "message": "Ran `npx --no -- lefthook install`."
+    }
+  ]
+}
