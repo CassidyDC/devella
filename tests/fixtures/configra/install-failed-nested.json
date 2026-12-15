@@ -657,6 +657,7 @@
     }
   ],
   "conflicts": [],
+  "proposals": [],
   "dependencies": {
     "npm": {
       "add": {
@@ -847,6 +848,55 @@
       "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
     }
   ],
+  "prerequisites": [
+    {
+      "name": "node",
+      "required": ">=24.15.0",
+      "found": "24.15.0",
+      "status": "ok",
+      "neededFor": [
+        "generated checks",
+        "Configra"
+      ]
+    },
+    {
+      "name": "npm",
+      "required": ">=11.0.0",
+      "found": "11.12.1",
+      "status": "ok",
+      "neededFor": [
+        "dependency installation",
+        "generated checks"
+      ]
+    },
+    {
+      "name": "git",
+      "required": ">=2.0.0",
+      "found": "2.43.0",
+      "status": "ok",
+      "neededFor": [
+        "Git hooks"
+      ]
+    },
+    {
+      "name": "php",
+      "required": ">=7.4.0",
+      "found": "8.6.0",
+      "status": "ok",
+      "neededFor": [
+        "PHP checks"
+      ]
+    },
+    {
+      "name": "composer",
+      "required": ">=2.7.0",
+      "found": "2.11.4",
+      "status": "ok",
+      "neededFor": [
+        "PHP tool installation"
+      ]
+    }
+  ],
   "commands": [
     {
       "phase": "install",
@@ -992,7 +1042,7 @@
     {
       "phase": "activate-hooks",
       "status": "skipped",
-      "message": "Skipped because installation failed."
+      "message": "Skipped because an earlier installation failed."
     }
   ]
 }

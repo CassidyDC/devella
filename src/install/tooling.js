@@ -11,7 +11,7 @@ import { lstat, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { standaloneKinds } from "../config/settings.js";
+import { childLocalScope, standaloneKinds } from "../config/settings.js";
 import { configFilename, readAppliedTooling, saveAppliedTooling } from "../config/store.js";
 import { detectJsonStyle, parseJson, stringifyJson } from "../system/json.js";
 import { assertProjectPath } from "../system/paths.js";
@@ -62,6 +62,7 @@ const severityMethods = Object.freeze({ error: "error", warning: "warn", info: "
  * @property {"wordpress-site"|"wordpress-plugin"|"wordpress-theme"} preset Configra project preset.
  * @property {Record<string, {prefix: string, textDomain: string}>} children The custom themes and plugins Devella selects, keyed by their path inside the target. A standalone theme or plugin is its own target and has the key `.`.
  * @property {boolean} gitRoot Whether the target is the root of a Git repository, which hooks need.
+ * @property {"nested"} [layout] Configra's layout for child-local tooling. Nothing stands for its default, the single layout.
  */
 
 /**
@@ -151,7 +152,13 @@ async function siteTarget({ rootDir, settings, reporter, git }, applied) {
     if ((await readOptionalFile(path.join(rootDir, selectionsPath))) === null) return null;
   }
 
-  return { path: ".", preset: "wordpress-site", children, gitRoot: !!git?.repositoryRoot };
+  return {
+    path: ".",
+    preset: "wordpress-site",
+    children,
+    gitRoot: !!git?.repositoryRoot,
+    ...(settings.tooling.scope === childLocalScope ? { layout: "nested" } : {}),
+  };
 }
 
 /**
@@ -187,6 +194,8 @@ export function buildSelections(target, settings) {
   return {
     version: documentVersion,
     project: target.preset,
+    // Configra's own default is the single layout, so only child-local tooling names one.
+    ...(target.layout ? { layout: target.layout } : {}),
     ...(target.preset === "wordpress-site" && paths.length ? { packages: paths } : {}),
     ...(commitMessages ? { commitMessages } : {}),
     ...(paths.length ? { wordpress: { packages: structuredClone(target.children) } } : {}),
@@ -213,13 +222,14 @@ export function appliedRecord(target, settings) {
 
 /**
  * Apply Devella's changes to Configra's saved selections without touching anything else.
- * Devella owns the packages it created, with their prefix and text domain, and the commit-message mode when
- * its answer changes. The applied record tells its packages from the user's.
+ * Devella owns the packages it created, with their prefix and text domain, and the commit-message mode and
+ * the site's layout when its answer for either changes. The applied record tells its packages from the
+ * user's, and holds the answers of the last run.
  *
  * @param {object} saved Configra's saved selections.
  * @param {ToolingTarget} target Tooling target.
  * @param {import("../config/normalize.js").InstallSettings} settings Normalized settings.
- * @param {{commitMessages?: string, children?: object}} [applied] What the last run applied to the target.
+ * @param {{scope?: string, commitMessages?: string, children?: object}} [applied] What the last run applied to the target.
  * @returns {object} The merged selections, equal to `saved` when Devella has nothing to change.
  */
 export function mergeSelections(saved, target, settings, applied) {
@@ -258,6 +268,16 @@ export function mergeSelections(saved, target, settings, applied) {
   const commitMessages = commitMessageMode(settings);
 
   if (commitMessages && commitMessages !== applied?.commitMessages) merged.commitMessages = commitMessages;
+
+  if (target.preset === "wordpress-site") {
+    // The layout follows the scope answer only when that answer changed, so a layout the user chose through
+    // Configra stays. Without a record, Devella adds the nested layout it was asked for and never takes one away.
+    const changed = applied ? applied.scope !== settings.tooling.scope : !!target.layout;
+
+    // Configra saves no layout for its default, so every scope but child-local tooling takes the field out.
+    if (changed && target.layout) merged.layout = target.layout;
+    else if (changed) delete merged.layout;
+  }
 
   return merged;
 }
@@ -494,10 +514,11 @@ async function formatRootFiles({ rootDir, runCommand, reporter }) {
  * @param {import("./run.js").InstallContext} context Install context.
  * @param {ToolingTarget} target Tooling target.
  * @param {object} [applied] What the last run applied to the target.
+ * @param {(document: object) => Promise<void>} [onApplied] Called with the result document once Configra's changes are written, also when an install or the hooks fail afterwards.
  * @returns {Promise<"configured"|"left-alone">} Whether Configra set the target up, or Devella left it alone.
  * @throws {ToolingError} If the tooling couldn't be set up.
  */
-async function configureTarget(context, target, applied) {
+async function configureTarget(context, target, applied, onApplied) {
   const { rootDir, settings, reporter } = context;
   const label = targetLabel(target);
   const directory = target.path === "." ? path.resolve(rootDir) : await assertProjectPath(rootDir, target.path);
@@ -584,6 +605,7 @@ async function configureTarget(context, target, applied) {
     // With the older record, a child added in this run would pass for the user's package on the next one.
     if (apply?.status === "done" || apply?.status === "skipped") {
       await saveAppliedTooling(rootDir, target.path, appliedRecord(target, settings));
+      await onApplied?.(result.document);
     }
 
     if (result.kind === "newer-state") {
@@ -638,6 +660,63 @@ async function configureTarget(context, target, applied) {
 }
 
 /**
+ * Delete a standalone child's `composer.json` before its first run when nothing is left in it.
+ * Configra takes its own fields out of the file when the child leaves child-local tooling, which leaves `{}` when
+ * Configra created it. An empty object has no indentation to keep, so Configra would fill it with two spaces, and
+ * the child's Prettier check, which expects tabs, would fail. It creates a missing file with the right ones.
+ *
+ * @param {import("./run.js").InstallContext} context Project root.
+ * @param {ToolingTarget} target Standalone child.
+ * @returns {Promise<void>} Resolves once an empty file is gone. Any other file is left alone.
+ */
+async function removeEmptyComposerFile({ rootDir }, target) {
+  if ((await readOptionalFile(await assertProjectPath(rootDir, `${target.path}/${selectionsPath}`))) !== null) return;
+
+  const file = await assertProjectPath(rootDir, `${target.path}/composer.json`);
+  const text = await readOptionalFile(file);
+
+  if (text !== null && /^\uFEFF?\s*\{\s*\}\s*$/.test(text)) await rm(file);
+}
+
+/**
+ * List the children that had tooling of their own until a run removed it.
+ *
+ * @param {object} document Configra's result document.
+ * @returns {string[]} The children's project-relative paths.
+ */
+const toolingRemovedFrom = (document) =>
+  document.diagnostics.filter(({ code }) => code === "PLAN_PACKAGE_TOOLING_REMOVED").map(({ path: child }) => child);
+
+/**
+ * Say which installed `vendor/` directories the site's repository sees after a switch to the site's root tooling.
+ * Configra's lines in a child's `.gitignore` went with the child's own tooling, and the root's lines ignore
+ * `/vendor/` only at the root.
+ *
+ * @param {import("./run.js").InstallContext} context Project root and reporter.
+ * @param {string[]} children Site children that no longer have tooling of their own.
+ * @returns {Promise<void>} Resolves after the notice.
+ */
+async function warnAboutVendor({ rootDir, reporter }, children) {
+  const directories = [];
+
+  for (const child of children) {
+    const directory = path.posix.join(child, "vendor");
+
+    try {
+      if ((await lstat(path.join(rootDir, directory))).isDirectory()) directories.push(`${directory}/`);
+    } catch (error) {
+      if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error;
+    }
+  }
+
+  if (directories.length) {
+    reporter.warn(
+      `Delete ${directories.join(" and ")} before the next commit if nothing else needs it. The site's .gitignore doesn't ignore it now that the site's root tooling checks that directory.`,
+    );
+  }
+}
+
+/**
  * Set up the site's tooling, then complete the moves that waited for it.
  * Configra can remove what it owns inside a child only while the child has no repository of its own, so the
  * child gets its repository after the site's update has dropped it.
@@ -645,7 +724,7 @@ async function configureTarget(context, target, applied) {
  * @param {import("./run.js").InstallContext} context Install context with the Git stage's result.
  * @param {ToolingTarget|null} target The site's target, or null when it gets no run.
  * @param {Record<string, object>} applied What earlier runs applied, by target path.
- * @returns {Promise<void>} Resolves after the site is set up or left alone, and the children it dropped have moved.
+ * @returns {Promise<string[]>} The moved children that had child-local tooling, whose files their new tooling uses.
  * @throws {ToolingError} If the site's tooling couldn't be set up.
  */
 async function configureSite(context, target, applied) {
@@ -659,7 +738,7 @@ async function configureSite(context, target, applied) {
     );
   }
 
-  if (!target) return;
+  if (!target) return [];
 
   for (const child of moving) {
     reporter.warn(
@@ -667,19 +746,42 @@ async function configureSite(context, target, applied) {
     );
   }
 
+  let reused = [];
+
   /** Say that the moves wait, because a child gets no repository while the site's tooling still selects it. */
   const reportWaiting = () => {
     for (const child of moving) {
+      // A rerun doesn't report the removal again, so this is the only chance to say that the files are needed.
+      const keep = reused.includes(child)
+        ? " Keep the files that the warnings above say to delete there, because its standalone tooling uses them."
+        : "";
+
       reporter.warn(
-        `${child} wasn't made a standalone project yet, because the update that takes it out of the site's tooling wasn't completed. Once the problem reported here is fixed, rerun \`devella install\`.`,
+        `${child} wasn't made a standalone project yet, because the update that takes it out of the site's tooling wasn't completed. Once the problem reported here is fixed, rerun \`devella install\`.${keep}`,
       );
     }
+  };
+
+  /**
+   * Act on the child-local tooling that the run removed.
+   *
+   * @param {object} document Configra's result document.
+   * @returns {Promise<void>} Resolves after the notice about `vendor/`.
+   */
+  const onApplied = async (document) => {
+    const removed = toolingRemovedFrom(document);
+
+    reused = removed.filter((child) => moving.includes(child));
+    await warnAboutVendor(
+      context,
+      removed.filter((child) => Object.hasOwn(target.children, child)),
+    );
   };
 
   let outcome;
 
   try {
-    outcome = await configureTarget(context, target, applied["."]);
+    outcome = await configureTarget(context, target, applied["."], onApplied);
   } catch (error) {
     if (error instanceof ToolingError) reportWaiting();
 
@@ -688,6 +790,8 @@ async function configureSite(context, target, applied) {
 
   if (outcome === "left-alone") reportWaiting();
   else if (moving.length) await finishMoves(context);
+
+  return reused;
 }
 
 /**
@@ -707,9 +811,18 @@ export async function setupTooling(context) {
   const applied = await readAppliedTooling(rootDir);
 
   // The site comes first, so a child that becomes standalone leaves the site's selections before its own run.
-  await configureSite(context, await siteTarget(context, applied), applied);
+  const reused = await configureSite(context, await siteTarget(context, applied), applied);
 
-  for (const target of standaloneTargets(context)) await configureTarget(context, target, applied[target.path]);
+  for (const target of standaloneTargets(context)) {
+    await removeEmptyComposerFile(context, target);
+    const outcome = await configureTarget(context, target, applied[target.path]);
+
+    if (outcome === "configured" && reused.includes(target.path)) {
+      reporter.info(
+        `Keep the files that the warnings above say to delete in ${target.path}. Its new standalone tooling uses them.`,
+      );
+    }
+  }
 
   return { ran: true };
 }

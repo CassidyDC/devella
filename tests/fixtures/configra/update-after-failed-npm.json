@@ -7,6 +7,7 @@
   "dryRun": false,
   "changes": [],
   "conflicts": [],
+  "proposals": [],
   "dependencies": {
     "npm": {
       "add": {},
@@ -79,6 +80,37 @@
       "hook": "commit-msg",
       "name": "commit-message",
       "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
+    }
+  ],
+  "prerequisites": [
+    {
+      "name": "node",
+      "required": ">=24.15.0",
+      "found": "24.15.0",
+      "status": "ok",
+      "neededFor": [
+        "generated checks",
+        "Configra"
+      ]
+    },
+    {
+      "name": "npm",
+      "required": ">=11.0.0",
+      "found": "11.12.1",
+      "status": "ok",
+      "neededFor": [
+        "dependency installation",
+        "generated checks"
+      ]
+    },
+    {
+      "name": "git",
+      "required": ">=2.0.0",
+      "found": "2.43.0",
+      "status": "ok",
+      "neededFor": [
+        "Git hooks"
+      ]
     }
   ],
   "commands": [

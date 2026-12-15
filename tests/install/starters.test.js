@@ -112,23 +112,26 @@ test("a rerun and a populated directory keep their files and get no starters", a
   assert.equal(await read(ctx.rootDir, "wp-content/themes/my-theme/style.css"), "edited");
 });
 
-test("an existing DDEV PHP below 8.4 warns that starters won't activate, naming Configra's target with tooling", async (t) => {
-  for (const [ddevPhpVersion, tooling] of [
-    ["8.3", false],
-    [null, false],
-    ["8.2", true],
+test("an existing DDEV PHP below 8.4 warns that starters won't activate, naming Configra's saved target in the scopes that have one", async (t) => {
+  for (const [ddevPhpVersion, scope, advice] of [
+    ["8.3", null, false],
+    [null, null, false],
+    ["8.2", "Site", true],
+    ["8.2", "Standalone theme and plugin", true],
+    // Configra reads a nested child's header on every run, so there is no saved target to change.
+    ["8.2", "Site with child-local tooling", false],
   ]) {
     const ctx = await context(t);
 
     ctx.facts = { ddevPhpVersion };
 
-    if (tooling) ctx.settings.tooling = { enabled: true };
+    if (scope) ctx.settings.tooling = { enabled: true, scope };
 
     await prepareStarters(ctx);
     const warning = ctx.events.find(([type]) => type === "warn")?.[1] ?? "";
 
     assert.match(warning, /Raise php_version in \.ddev\/config\.yaml, or lower the Requires PHP header/);
-    assert.equal(warning.includes("php.targetVersion in .configra/config.json"), tooling);
+    assert.equal(warning.includes("php.targetVersion in .configra/config.json"), advice);
   }
 
   const current = await context(t);

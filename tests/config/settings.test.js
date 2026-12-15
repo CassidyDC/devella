@@ -219,7 +219,11 @@ test("the new fields are validated like other known fields", () => {
 
   assert.equal(validateField(scope, "Site"), true);
   assert.equal(validateField(scope, "Standalone plugin"), true);
-  assert.match(validateField(scope, "Standalone theme"), /^Choose one of: Site, Standalone plugin\.$/);
+  assert.equal(validateField(scope, "Site with child-local tooling"), true);
+  assert.match(
+    validateField(scope, "Standalone theme"),
+    /^Choose one of: Site, Site with child-local tooling, Standalone plugin\.$/,
+  );
   assert.equal(resolveField(tooling.hooks, withPlugin), tooling.hooks);
 });
 
@@ -290,17 +294,23 @@ test("the scope choices follow the custom directories the user creates and the G
   const choices = (theme, plugin, git = true) =>
     toolingScopeChoices({ theme: { custom: theme }, plugin: { custom: plugin }, git: { enabled: git } });
 
+  const childLocal = "Site with child-local tooling";
+
+  // Site is the only choice for a site without a custom theme or plugin, so its question is skipped.
   assert.deepEqual(choices(false, false), ["Site"]);
-  assert.deepEqual(choices(true, false), ["Site", "Standalone theme"]);
-  assert.deepEqual(choices(false, true), ["Site", "Standalone plugin"]);
+  assert.deepEqual(choices(true, false), ["Site", childLocal, "Standalone theme"]);
+  assert.deepEqual(choices(false, true), ["Site", childLocal, "Standalone plugin"]);
   assert.deepEqual(choices(true, true), [
     "Site",
+    childLocal,
     "Standalone theme",
     "Standalone plugin",
     "Standalone theme and plugin",
   ]);
-  // A standalone theme or plugin gets its own repository, which a no to Git rules out.
-  assert.deepEqual(choices(true, true, false), ["Site"]);
+  // A standalone theme or plugin gets its own repository, which a no to Git rules out. Child-local tooling
+  // stays inside the site's repository, or none.
+  assert.deepEqual(choices(true, true, false), ["Site", childLocal]);
+  assert.deepEqual(standaloneKinds(childLocal), []);
   assert.deepEqual(standaloneKinds("Standalone theme and plugin"), ["theme", "plugin"]);
   assert.deepEqual(standaloneKinds("Standalone plugin"), ["plugin"]);
   assert.deepEqual(standaloneKinds("Site"), []);
@@ -350,7 +360,7 @@ test("the scope choices follow the custom directories the user creates and the G
   const first = await collect({ enabled: true, hooks: true, commitMessages: "Plain" }, "Standalone plugin");
 
   assert.equal(first.asked.length, 1);
-  assert.deepEqual(first.asked[0].choices, ["Site", "Standalone plugin"]);
+  assert.deepEqual(first.asked[0].choices, ["Site", "Site with child-local tooling", "Standalone plugin"]);
   assert.equal(first.asked[0].initial, "Site");
   assert.equal(first.settings.tooling.scope, "Standalone plugin");
   assert.equal(normalizeSettings(first.settings, "/tmp/test-site", environment).tooling.scope, "Standalone plugin");
@@ -360,7 +370,10 @@ test("the scope choices follow the custom directories the user creates and the G
 
   assert.equal(stale.asked.length, 1);
   assert.equal(stale.settings.tooling.scope, "Site");
-  assert.equal(stale.asked[0].validate("Standalone theme"), "Choose one of: Site, Standalone plugin.");
+  assert.equal(
+    stale.asked[0].validate("Standalone theme"),
+    "Choose one of: Site, Site with child-local tooling, Standalone plugin.",
+  );
 
   assert.throws(
     () =>
@@ -374,7 +387,7 @@ test("the scope choices follow the custom directories the user creates and the G
         "/tmp/test-site",
         environment,
       ),
-    /tooling\.scope: Choose one of: Site, Standalone plugin\./,
+    /tooling\.scope: Choose one of: Site, Site with child-local tooling, Standalone plugin\./,
   );
 
   // With Site as the only choice, a stale standalone answer is ignored and never reaches the installer.

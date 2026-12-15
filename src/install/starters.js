@@ -5,6 +5,7 @@
 
 import path from "node:path";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { childLocalScope } from "../config/settings.js";
 import { assertProjectPath } from "../system/paths.js";
 import { parseJson } from "../system/json.js";
 import { meetsMinimum, parseVersion } from "../system/versions.js";
@@ -61,13 +62,16 @@ export function starterFiles(kind, options) {
  * Build the warning shown when DDEV runs an older PHP than a starter requires.
  *
  * @param {string|null} phpVersion PHP version the DDEV configuration selects, or null when it sets none.
- * @param {{tooling?: {enabled?: boolean}}} settings Normalized settings, to mention Configra when tooling is on.
+ * @param {{tooling?: {enabled?: boolean, scope?: string}}} settings Normalized settings, to mention Configra when tooling is on.
  * @returns {string} Warning text.
  */
 export function starterPhpWarning(phpVersion, settings) {
   const current = phpVersion ? `PHP ${phpVersion}` : "DDEV's default PHP";
 
-  const configra = settings.tooling?.enabled
+  // Configra reads a nested child's header on every run, and saves the target it read in every other scope.
+  const savesTarget = settings.tooling?.enabled && settings.tooling.scope !== childLocalScope;
+
+  const configra = savesTarget
     ? " If you lower it, also change php.targetVersion in .configra/config.json and rerun, because Configra's saved target doesn't follow the header."
     : "";
 
