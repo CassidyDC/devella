@@ -30,7 +30,7 @@ import { setupWordPress } from "./integrations/wordpress.js";
  * @property {string} [nodeVersion] The running Node.js version, which preflight compares with Configra's minimum.
  * @property {{registeredProject: boolean, ddevPhpVersion?: string|null}} [facts] Read-only preflight results.
  * @property {{theme: boolean, plugin: boolean}} [starters] Starters written in this run.
- * @property {{repositoryRoot: boolean}} [git] Whether the project is the root of a Git repository after the Git stage.
+ * @property {{repositoryRoot: boolean, children: Record<string, boolean>, moving: Record<string, "deferred"|"refused">}} [git] Whether the project is the root of a Git repository after the Git stage, each standalone child that is one, by its path, and the standalone children that the site's tooling still selects.
  * @property {{phpVersion: string|null}} [ddev] PHP version the DDEV configuration selects.
  */
 

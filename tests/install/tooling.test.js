@@ -15,6 +15,7 @@ import { CancelledError } from "../../src/cli/wizard.js";
 import { normalizeSettings } from "../../src/config/normalize.js";
 import { configFilename, readConfigText, saveConfig } from "../../src/config/store.js";
 import { validateSlug } from "../../src/config/validation.js";
+import { setupGit, standaloneChildren } from "../../src/install/git.js";
 import { ToolingError } from "../../src/install/integrations/configra.js";
 import {
   buildSelections,
@@ -54,7 +55,7 @@ const plugin = {
 };
 
 const noChild = { custom: false };
-const tooling = { enabled: true, hooks: true, commitMessages: "Plain" };
+const tooling = { enabled: true, scope: "Site", hooks: true, commitMessages: "Plain" };
 
 /** The record a successful Site run leaves for a site with both children. */
 const appliedBoth = {
@@ -67,7 +68,7 @@ const appliedBoth = {
  * Build a tooling stage context in a temporary project, with its saved configuration and custom directories.
  *
  * @param {import("node:test").TestContext} t Active test context.
- * @param {{overrides?: object, applied?: object, responses?: Array, other?: Function, prompt?: Function, interactive?: boolean, gitRoot?: boolean, configra?: object|null}} [options={}] Settings overrides by section, the saved applied record, the Configra responses, a handler for other commands, the prompt, and the stage's environment.
+ * @param {{overrides?: object, applied?: object, responses?: Array, other?: Function, prompt?: Function, interactive?: boolean, gitRoot?: boolean, gitChildren?: Record<string, boolean>, configra?: object|null}} [options={}] Settings overrides by section, the saved applied record, the Configra responses, a handler for other commands, the prompt, and the stage's environment. Without `gitChildren`, every standalone child is a repository root, as the Git stage leaves it.
  * @returns {Promise<object>} The context with its project, reporter events, recorded calls, and Configra runs.
  */
 async function stage(t, options = {}) {
@@ -104,7 +105,11 @@ async function stage(t, options = {}) {
     prompt,
     interactive,
     configra: Object.hasOwn(options, "configra") ? options.configra : fakeConfigra,
-    git: { repositoryRoot: gitRoot },
+    git: {
+      repositoryRoot: gitRoot,
+      children:
+        options.gitChildren ?? Object.fromEntries(standaloneChildren(settings).map((child) => [child.path, true])),
+    },
   };
 
   return { rootDir, raw, settings, events, context, ...runner };
@@ -326,6 +331,352 @@ test("a child with its own repository or a linked child is left out of the site'
   assert.ok(warnings.some((message) => message.startsWith(pluginPath) && /its own Git repository/.test(message)));
   assert.ok(warnings.some((message) => message.startsWith(themePath) && /symbolic link/.test(message)));
   assert.deepEqual((await appliedIn(rootDir))["."].children, {});
+});
+
+test("a standalone scope runs Configra in each child with its preset, and the site gets no run", async (t) => {
+  const { context, rootDir, runs, calls } = await stage(t, {
+    overrides: { tooling: { scope: "Standalone theme and plugin" } },
+    responses: ["init-standalone-theme", "init-standalone-plugin"],
+  });
+
+  // Devella's root files sit outside a standalone child, so a Prettier at the root formats nothing.
+  await mkdir(path.join(rootDir, "node_modules/prettier"), { recursive: true });
+  await writeFile(path.join(rootDir, "node_modules/prettier/package.json"), '{ "bin": "./bin/prettier.cjs" }');
+  await writeFile(path.join(rootDir, "composer.json"), "{}\n");
+  await setupTooling(context);
+  assert.equal(runs.length, 2);
+  assert.equal(calls.length, 2);
+
+  for (const [index, [child, preset, values]] of [
+    [themePath, "wordpress-theme", themeValues],
+    [pluginPath, "wordpress-plugin", pluginValues],
+  ].entries()) {
+    const run = runs[index];
+    const directory = path.join(rootDir, child);
+
+    assert.deepEqual(run.args, [
+      "init",
+      "--cwd",
+      directory,
+      "--config",
+      run.file,
+      "--json",
+      "--install",
+      "--install-hooks",
+    ]);
+    assert.equal(run.cwd, directory);
+
+    // The prefix and text domain sit under the path `.`, and the presets take no packages list.
+    assert.deepEqual(run.selections, {
+      version: 1,
+      project: preset,
+      commitMessages: "plain",
+      wordpress: { packages: { ".": values } },
+    });
+
+    assert.deepEqual(validate(readFixture("schemas/config.v1"), run.selections), []);
+    const captured = readFixture(`init-standalone-${preset.split("-")[1]}`).selections;
+
+    assert.equal(captured.project, preset);
+    assert.deepEqual(captured.wordpress.packages, { ".": values });
+  }
+
+  const record = { scope: "Standalone theme and plugin", commitMessages: "plain" };
+
+  assert.deepEqual(await appliedIn(rootDir), {
+    [themePath]: { ...record, children: { ".": themeValues } },
+    [pluginPath]: { ...record, children: { ".": pluginValues } },
+  });
+});
+
+test("a mixed scope sets up the site for the child it keeps, then the standalone child", async (t) => {
+  // The site sits inside a larger repository, so only the standalone child is a repository root with hooks.
+  const { context, rootDir, runs, events } = await stage(t, {
+    overrides: { tooling: { scope: "Standalone theme" } },
+    responses: ["init-site", "init-standalone-theme"],
+    gitRoot: false,
+  });
+
+  await setupTooling(context);
+  assert.deepEqual(runs[0].args, ["init", "--cwd", rootDir, "--config", runs[0].file, "--json", "--install"]);
+  assert.deepEqual(runs[0].selections.packages, [pluginPath]);
+  assert.deepEqual(runs[0].selections.wordpress.packages, { [pluginPath]: pluginValues });
+  assert.deepEqual(runs[1].args.slice(0, 3), ["init", "--cwd", path.join(rootDir, themePath)]);
+  assert.equal(runs[1].args.at(-1), "--install-hooks");
+  assert.deepEqual(runs[1].selections.wordpress.packages, { ".": themeValues });
+  assert.deepEqual(Object.keys(await appliedIn(rootDir)), [".", themePath]);
+  assert.ok(printed(events).includes(`Development tooling is set up for ${themePath}, with its Git hooks active.`));
+  assert.ok(printed(events).includes("Development tooling is set up for the site."));
+
+  // A linked child that the Git stage left alone gets no run.
+  const linked = await stage(t, {
+    overrides: { tooling: { scope: "Standalone theme" } },
+    responses: ["init-site"],
+    gitChildren: {},
+  });
+
+  await setupTooling(linked.context);
+  assert.equal(linked.runs.length, 1);
+  assert.equal(linked.runs[0].cwd, linked.rootDir);
+});
+
+/**
+ * Build a stage for a site whose tooling an earlier run set up, and run the Git stage as the installer does.
+ * Its `git init` creates the repository, as Git would.
+ *
+ * @param {import("node:test").TestContext} t Active test context.
+ * @param {{scope: string, applied?: object, saved?: object|string, responses: Array}} options The new scope, the applied record, the site's saved selections, and the Configra responses.
+ * @returns {Promise<object>} The stage, with what the Git stage returned in its context.
+ */
+async function movingStage(t, { scope, applied, saved = savedSiteSelections(), responses }) {
+  const moved = await stage(t, {
+    overrides: { tooling: { scope } },
+    applied,
+    responses,
+    other: async (command, args, { cwd }) => {
+      if (command === "git" && args[0] === "init") await mkdir(path.join(cwd, ".git"));
+
+      return {};
+    },
+  });
+
+  await mkdir(path.join(moved.rootDir, ".git"));
+  await saveSelections(moved.rootDir, saved);
+  moved.context.git = await setupGit(moved.context);
+
+  return moved;
+}
+
+/**
+ * Check whether a project's directory is the root of a Git repository.
+ *
+ * @param {string} rootDir Project directory.
+ * @param {string} relative Project-relative path.
+ * @returns {Promise<boolean>} Whether the directory holds `.git`.
+ */
+const hasRepository = (rootDir, relative) =>
+  access(path.join(rootDir, relative, ".git")).then(
+    () => true,
+    () => false,
+  );
+
+/**
+ * Check whether the site's `.gitignore` reopens a child, so the site repository tracks it.
+ *
+ * @param {string} rootDir Project directory.
+ * @param {string} child The child's project-relative path.
+ * @returns {Promise<boolean>} Whether the site repository tracks the child.
+ */
+const isTracked = async (rootDir, child) =>
+  (await readFile(path.join(rootDir, ".gitignore"), "utf8")).split("\n").includes(`!/${child}/`);
+
+test("a child that becomes standalone leaves the site's selections before it gets its repository and its own run", async (t) => {
+  /** Answer the site's update after checking that the plugin has no repository yet. */
+  const checkedUpdate = async () => {
+    assert.equal(await hasRepository(moved.rootDir, pluginPath), false);
+    assert.equal(await isTracked(moved.rootDir, pluginPath), true);
+
+    return "update-merged";
+  };
+
+  const moved = await movingStage(t, {
+    scope: "Standalone plugin",
+    applied: { ".": appliedBoth },
+    responses: [checkedUpdate, "init-standalone-plugin"],
+  });
+
+  const { context, rootDir, runs, events } = moved;
+
+  await setupTooling(context);
+
+  assert.deepEqual(runs[0].args, [
+    "update",
+    "--cwd",
+    rootDir,
+    "--config",
+    runs[0].file,
+    "--json",
+    "--install",
+    "--install-hooks",
+  ]);
+  assert.deepEqual(runs[0].selections.packages, [themePath]);
+  assert.deepEqual(validate(readFixture("schemas/config.v1"), runs[0].selections), []);
+  assert.deepEqual(runs[1].args.slice(0, 3), ["init", "--cwd", path.join(rootDir, pluginPath)]);
+  assert.equal(runs[1].selections.project, "wordpress-plugin");
+  assert.equal(await hasRepository(rootDir, pluginPath), true);
+  assert.equal(await isTracked(rootDir, pluginPath), false);
+  assert.equal(await isTracked(rootDir, themePath), true);
+
+  assert.ok(
+    events.some(
+      ([name, message]) => name === "warn" && message.startsWith(`${pluginPath} becomes a standalone project`),
+    ),
+  );
+
+  assert.deepEqual(await appliedIn(rootDir), {
+    ".": { scope: "Standalone plugin", commitMessages: "plain", children: { [themePath]: themeValues } },
+    [pluginPath]: { scope: "Standalone plugin", commitMessages: "plain", children: { ".": pluginValues } },
+  });
+
+  // When every child moved out, the site's existing tooling still gets its update, as a site without children.
+  const emptied = await movingStage(t, {
+    scope: "Standalone theme and plugin",
+    applied: { ".": appliedBoth },
+    responses: ["update-merged", "init-standalone-theme", "init-standalone-plugin"],
+  });
+
+  await setupTooling(emptied.context);
+  assert.equal(emptied.runs[0].cwd, emptied.rootDir);
+  assert.deepEqual(emptied.runs[0].selections.packages, []);
+  assert.deepEqual(emptied.runs[0].selections.wordpress.packages, {});
+  assert.deepEqual((await appliedIn(emptied.rootDir))["."].children, {});
+  for (const child of [themePath, pluginPath]) assert.equal(await hasRepository(emptied.rootDir, child), true);
+});
+
+test("a site update that fails, stops at a conflict, or is left alone leaves the moving child in the site", async (t) => {
+  for (const { responses, saved, kind } of [
+    { responses: ["hooks-blocked"], kind: "hooks" },
+    { responses: ["update-conflict"], kind: "conflicts" },
+    { responses: [], saved: "{ not json", kind: "failed" },
+    { responses: ["state-newer"] },
+    { responses: [], saved: { ...savedSiteSelections(), version: 2 } },
+  ]) {
+    const { context, rootDir, runs, events } = await movingStage(t, {
+      scope: "Standalone plugin",
+      applied: { ".": appliedBoth },
+      saved,
+      responses,
+    });
+
+    if (kind) await assert.rejects(setupTooling(context), (error) => error.kind === kind);
+    else assert.deepEqual(await setupTooling(context), { ran: true });
+
+    assert.equal(runs.length, responses.length);
+    assert.equal(await hasRepository(rootDir, pluginPath), false);
+    assert.equal(await isTracked(rootDir, pluginPath), true);
+    assert.deepEqual(await appliedIn(rootDir), { ".": appliedBoth });
+    assert.match(printed(events), /check-plugin wasn't made a standalone project yet.*rerun `devella install`/);
+  }
+});
+
+test("after a site update whose install failed, the retry's Git stage gives the moved child its repository", async (t) => {
+  const first = await movingStage(t, {
+    scope: "Standalone plugin",
+    applied: { ".": appliedBoth },
+    responses: ["install-failed-composer"],
+  });
+
+  await assert.rejects(setupTooling(first.context), (error) => error.kind === "dependencies");
+  assert.equal(await hasRepository(first.rootDir, pluginPath), false);
+
+  // Configra saved the selections without the plugin before the install, and the removal is done.
+  const retry = await movingStage(t, {
+    scope: "Standalone plugin",
+    applied: await appliedIn(first.rootDir),
+    saved: first.runs[0].selections,
+    responses: ["update-unchanged", "init-standalone-plugin"],
+  });
+
+  assert.deepEqual(retry.context.git, { repositoryRoot: true, children: { [pluginPath]: true }, moving: {} });
+  assert.equal(await isTracked(retry.rootDir, pluginPath), false);
+  await setupTooling(retry.context);
+  assert.equal(retry.runs[0].file, null);
+  assert.deepEqual(retry.runs[1].args.slice(0, 3), ["init", "--cwd", path.join(retry.rootDir, pluginPath)]);
+});
+
+test("a child the user added to the site's tooling through Configra isn't moved", async (t) => {
+  const themeOnly = { scope: "Standalone plugin", commitMessages: "plain", children: { [themePath]: themeValues } };
+
+  const { context, rootDir, runs, events } = await movingStage(t, {
+    scope: "Standalone plugin",
+    applied: { ".": themeOnly },
+    responses: ["update-unchanged"],
+  });
+
+  await setupTooling(context);
+
+  // The site's own run leaves the user's package selected, and the child gets no repository and no run.
+  assert.equal(runs.length, 1);
+  assert.equal(runs[0].cwd, rootDir);
+  assert.equal(runs[0].file, null);
+  assert.equal(await hasRepository(rootDir, pluginPath), false);
+  assert.equal(await isTracked(rootDir, pluginPath), true);
+  assert.match(printed(events), /check-plugin wasn't made a standalone project, .*Deselect it through Configra first/);
+});
+
+test("a standalone child stays one when the scope moves back to the site", async (t) => {
+  const { context, rootDir, runs, events } = await stage(t, {
+    applied: { [pluginPath]: { scope: "Standalone plugin", children: { ".": pluginValues } } },
+    responses: ["init-site"],
+  });
+
+  await mkdir(path.join(rootDir, pluginPath, ".git"));
+  await setupTooling(context);
+  assert.equal(runs.length, 1);
+  assert.deepEqual(runs[0].selections.packages, [themePath]);
+  assert.match(printed(events), /check-plugin is a standalone project, and Devella doesn't move one back/);
+  assert.ok((await appliedIn(rootDir))[pluginPath]);
+});
+
+test("a standalone child's rerun is an update in its own directory, with only Devella's changed values merged", async (t) => {
+  const record = { scope: "Standalone theme", commitMessages: "plain", children: { ".": themeValues } };
+
+  const saved = {
+    $schema: "https://unpkg.com/@cassidydc/configra@0.1.0/dist/schemas/config.v1.json",
+    ...readFixture("init-standalone-theme").selections,
+  };
+
+  const unchanged = await stage(t, {
+    overrides: { plugin: noChild, tooling: { scope: "Standalone theme" } },
+    applied: { [themePath]: record },
+    responses: ["update-unchanged"],
+  });
+
+  await saveSelections(path.join(unchanged.rootDir, themePath), saved);
+  await setupTooling(unchanged.context);
+
+  assert.deepEqual(unchanged.runs[0].args, [
+    "update",
+    "--cwd",
+    path.join(unchanged.rootDir, themePath),
+    "--json",
+    "--install",
+    "--install-hooks",
+  ]);
+
+  // The namespace answer changed in Devella, and the user set a line width through Configra.
+  const renamed = await stage(t, {
+    overrides: {
+      plugin: noChild,
+      theme: { ...theme, customNamespace: "CassidyDC\\Renamed" },
+      tooling: { scope: "Standalone theme" },
+    },
+    applied: { [themePath]: record },
+    responses: ["update-unchanged"],
+  });
+
+  await saveSelections(path.join(renamed.rootDir, themePath), { ...saved, formatting: { lineWidth: 100 } });
+  await setupTooling(renamed.context);
+  const [run] = renamed.runs;
+
+  assert.ok(run.args.includes("--config"));
+  assert.deepEqual(run.selections.wordpress.packages, {
+    ".": { prefix: "CassidyDC\\Renamed", textDomain: "check-theme" },
+  });
+  assert.deepEqual(run.selections.formatting, { lineWidth: 100 });
+  assert.equal(run.selections.packages, undefined);
+  assert.deepEqual(validate(readFixture("schemas/config.v1"), run.selections), []);
+
+  // A child whose saved config uses another preset is left alone, like the site.
+  const other = await stage(t, {
+    overrides: { plugin: noChild, tooling: { scope: "Standalone theme" } },
+    applied: { [themePath]: record },
+  });
+
+  await saveSelections(path.join(other.rootDir, themePath), { ...saved, project: "node" });
+  await setupTooling(other.context);
+  assert.equal(other.runs.length, 0);
+  assert.match(printed(other.events), /"node" preset, not wordpress-theme/);
 });
 
 test("an unchanged rerun is an update without a selections file", async (t) => {

@@ -13,6 +13,9 @@ const require = createRequire(import.meta.url);
 /** The version of Configra's JSON documents that this code reads. */
 export const documentVersion = 1;
 
+/** Configra's saved selections, relative to the directory it set up. */
+export const selectionsPath = ".configra/config.json";
+
 /** The programs Configra reports a minimum version for, with the name each is shown under. */
 export const minimumNames = Object.freeze({
   node: "Node.js",

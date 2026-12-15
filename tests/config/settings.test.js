@@ -7,7 +7,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { collectSettings } from "../../src/cli/wizard.js";
 import { normalizeSettings } from "../../src/config/normalize.js";
-import { createSettingsSchema, isFieldActive } from "../../src/config/settings.js";
+import {
+  createSettingsSchema,
+  isFieldActive,
+  resolveField,
+  standaloneKinds,
+  toolingScopeChoices,
+} from "../../src/config/settings.js";
 import { validateField } from "../../src/config/validation.js";
 import { credentialAnswers, savedSettings, recordingReporter } from "../fixtures/project.js";
 
@@ -203,11 +209,18 @@ test("the new fields are validated like other known fields", () => {
   assert.equal(validateField(git.enabled, true), true);
   assert.notEqual(validateField(git.enabled, "yes"), true);
   assert.equal(validateField(tooling.enabled, false), true);
-  assert.equal(validateField(tooling.scope, "Site"), true);
-  assert.notEqual(validateField(tooling.scope, "Standalone plugin"), true);
   assert.equal(validateField(tooling.hooks, true), true);
   for (const mode of ["Plain", "Conventional", "Off"]) assert.equal(validateField(tooling.commitMessages, mode), true);
   assert.notEqual(validateField(tooling.commitMessages, "plain"), true);
+
+  // The scope's choices depend on earlier answers, so they are resolved before a value is checked.
+  const withPlugin = { theme: {}, plugin: { custom: true }, git: { enabled: true }, tooling: { enabled: true } };
+  const scope = resolveField(tooling.scope, withPlugin);
+
+  assert.equal(validateField(scope, "Site"), true);
+  assert.equal(validateField(scope, "Standalone plugin"), true);
+  assert.match(validateField(scope, "Standalone theme"), /^Choose one of: Site, Standalone plugin\.$/);
+  assert.equal(resolveField(tooling.hooks, withPlugin), tooling.hooks);
 });
 
 test("the Git and hooks conditions follow the injected Git lookup", () => {
@@ -228,6 +241,7 @@ test("the Git and hooks conditions follow the injected Git lookup", () => {
   const noRepository = { git: { root: null }, configra: true };
   const repositoryRoot = { git: { root: rootDir }, configra: true };
   const largerRepository = { git: { root: "/tmp" }, configra: true };
+  const child = { theme: { custom: true }, plugin: {} };
 
   assert.equal(shown(noRepository, "git", "enabled", {}), true);
   assert.equal(shown(repositoryRoot, "git", "enabled", {}), false);
@@ -241,4 +255,137 @@ test("the Git and hooks conditions follow the injected Git lookup", () => {
   assert.equal(shown(noRepository, "tooling", "scope", { tooling: { enabled: true } }), false);
   assert.equal(shown(noRepository, "tooling", "commitMessages", { tooling: { enabled: true, hooks: true } }), true);
   assert.equal(shown(noRepository, "tooling", "commitMessages", { tooling: { enabled: true, hooks: false } }), false);
+
+  // A site that can't be initialized still gets the Git question when a custom directory could be standalone.
+  for (const environment of [repositoryRoot, largerRepository]) {
+    const { enabled } = createSettingsSchema(rootDir, environment).git;
+
+    assert.equal(shown(environment, "git", "enabled", child), true);
+    assert.equal(shown({ ...environment, configra: false }, "git", "enabled", child), false);
+    assert.equal(enabled.message, "Initialize a Git repository for a standalone theme or plugin?");
+    assert.match(enabled.hint, /already in a Git repository/);
+  }
+
+  assert.equal(createSettingsSchema(rootDir, noRepository).git.enabled.message, "Initialize Git repositories?");
+
+  // A standalone theme or plugin is a repository root, so its hooks can be activated wherever the site sits.
+  const standalone = { ...child, git: { enabled: true }, tooling: { enabled: true, scope: "Standalone theme" } };
+
+  assert.equal(shown(largerRepository, "tooling", "hooks", standalone), true);
+  assert.equal(
+    shown(largerRepository, "tooling", "hooks", { ...standalone, tooling: { enabled: true, scope: "Site" } }),
+    false,
+  );
+});
+
+test("the scope choices follow the custom directories the user creates and the Git answer", async () => {
+  /**
+   * List the scope choices for a combination of answers.
+   *
+   * @param {boolean} theme Whether a custom theme is created.
+   * @param {boolean} plugin Whether a custom plugin is created.
+   * @param {boolean} [git=true] The Git answer.
+   * @returns {string[]} The choices.
+   */
+  const choices = (theme, plugin, git = true) =>
+    toolingScopeChoices({ theme: { custom: theme }, plugin: { custom: plugin }, git: { enabled: git } });
+
+  assert.deepEqual(choices(false, false), ["Site"]);
+  assert.deepEqual(choices(true, false), ["Site", "Standalone theme"]);
+  assert.deepEqual(choices(false, true), ["Site", "Standalone plugin"]);
+  assert.deepEqual(choices(true, true), [
+    "Site",
+    "Standalone theme",
+    "Standalone plugin",
+    "Standalone theme and plugin",
+  ]);
+  // A standalone theme or plugin gets its own repository, which a no to Git rules out.
+  assert.deepEqual(choices(true, true, false), ["Site"]);
+  assert.deepEqual(standaloneKinds("Standalone theme and plugin"), ["theme", "plugin"]);
+  assert.deepEqual(standaloneKinds("Standalone plugin"), ["plugin"]);
+  assert.deepEqual(standaloneKinds("Site"), []);
+  assert.deepEqual(standaloneKinds(undefined), []);
+  assert.deepEqual(standaloneKinds("constructor"), []);
+
+  const environment = { git: { root: null }, configra: true };
+
+  const plugin = {
+    custom: true,
+    useNamespace: false,
+    customName: "My Plugin",
+    customSlug: "my-plugin",
+    customFunctionPrefix: "my_plugin_",
+  };
+
+  /**
+   * Collect the settings for a project with a custom plugin and report the scope question.
+   *
+   * @param {object} tooling Saved tooling answers.
+   * @param {string} [answer] The scope to pick when asked.
+   * @returns {Promise<{asked: object[], settings: object}>} The scope questions asked and the collected settings.
+   */
+  const collect = async (tooling, answer) => {
+    const asked = [];
+
+    const settings = await collectSettings(
+      "/tmp/test-site",
+      savedSettings({ wordpress: { projectType: "Plugin" }, plugin, git: { enabled: true }, tooling }),
+      {
+        environment,
+        reporter: recordingReporter().reporter,
+        prompt: async (options) => {
+          if (options.name === "scope") asked.push(options);
+
+          return {
+            [options.name]:
+              credentialAnswers[options.name] ?? (options.name === "scope" ? answer : undefined) ?? options.initial,
+          };
+        },
+      },
+    );
+
+    return { asked, settings };
+  };
+
+  const first = await collect({ enabled: true, hooks: true, commitMessages: "Plain" }, "Standalone plugin");
+
+  assert.equal(first.asked.length, 1);
+  assert.deepEqual(first.asked[0].choices, ["Site", "Standalone plugin"]);
+  assert.equal(first.asked[0].initial, "Site");
+  assert.equal(first.settings.tooling.scope, "Standalone plugin");
+  assert.equal(normalizeSettings(first.settings, "/tmp/test-site", environment).tooling.scope, "Standalone plugin");
+
+  // A saved scope that no longer applies is asked again, and an answer outside the choices is refused.
+  const stale = await collect({ enabled: true, scope: "Standalone theme", hooks: true, commitMessages: "Plain" });
+
+  assert.equal(stale.asked.length, 1);
+  assert.equal(stale.settings.tooling.scope, "Site");
+  assert.equal(stale.asked[0].validate("Standalone theme"), "Choose one of: Site, Standalone plugin.");
+
+  assert.throws(
+    () =>
+      normalizeSettings(
+        savedSettings({
+          wordpress: { projectType: "Plugin" },
+          plugin,
+          git: { enabled: true },
+          tooling: { enabled: true, scope: "Standalone theme" },
+        }),
+        "/tmp/test-site",
+        environment,
+      ),
+    /tooling\.scope: Choose one of: Site, Standalone plugin\./,
+  );
+
+  // With Site as the only choice, a stale standalone answer is ignored and never reaches the installer.
+  const onlySite = normalizeSettings(
+    savedSettings({
+      git: { enabled: true },
+      tooling: { enabled: true, scope: "Standalone plugin", hooks: true, commitMessages: "Plain" },
+    }),
+    "/tmp/test-site",
+    environment,
+  );
+
+  assert.equal(onlySite.tooling.scope, "Site");
 });
