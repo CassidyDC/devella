@@ -819,6 +819,7 @@
     }
   ],
   "conflicts": [],
+  "proposals": [],
   "dependencies": {
     "npm": {
       "add": {},
@@ -929,6 +930,55 @@
       "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
     }
   ],
+  "prerequisites": [
+    {
+      "name": "node",
+      "required": ">=24.15.0",
+      "found": "24.15.0",
+      "status": "ok",
+      "neededFor": [
+        "generated checks",
+        "Configra"
+      ]
+    },
+    {
+      "name": "npm",
+      "required": ">=11.0.0",
+      "found": "11.12.1",
+      "status": "ok",
+      "neededFor": [
+        "dependency installation",
+        "generated checks"
+      ]
+    },
+    {
+      "name": "git",
+      "required": ">=2.0.0",
+      "found": "2.43.0",
+      "status": "ok",
+      "neededFor": [
+        "Git hooks"
+      ]
+    },
+    {
+      "name": "php",
+      "required": ">=7.4.0",
+      "found": "8.6.0",
+      "status": "ok",
+      "neededFor": [
+        "PHP checks"
+      ]
+    },
+    {
+      "name": "composer",
+      "required": ">=2.7.0",
+      "found": "2.11.4",
+      "status": "ok",
+      "neededFor": [
+        "PHP tool installation"
+      ]
+    }
+  ],
   "commands": [
     {
       "phase": "install",
@@ -981,13 +1031,13 @@
       "code": "PLAN_PACKAGE_TOOLING_REMOVED",
       "severity": "warning",
       "path": "wp-content/plugins/check-plugin",
-      "message": "wp-content/plugins/check-plugin no longer has its own tooling. The project's tooling now checks it with the project's settings. Configra leaves the files it doesn't own there. Delete its entry files, which load files this run removes, and the package.json, composer.json, lockfiles, node_modules/, and vendor/ that nothing else needs."
+      "message": "wp-content/plugins/check-plugin no longer has its own tooling. The project's tooling now checks it with the project's settings. Configra leaves the files it doesn't own there. Delete wp-content/plugins/check-plugin/.markdownlint-cli2.mjs, wp-content/plugins/check-plugin/eslint.config.js, wp-content/plugins/check-plugin/phpcs.xml.dist, wp-content/plugins/check-plugin/phpstan.neon.dist, wp-content/plugins/check-plugin/prettier.config.js, wp-content/plugins/check-plugin/stylelint.config.js, which load files this run removes, and the package.json, composer.json, lockfiles, node_modules/, and vendor/ that nothing else needs."
     },
     {
       "code": "PLAN_PACKAGE_TOOLING_REMOVED",
       "severity": "warning",
       "path": "wp-content/themes/check-theme",
-      "message": "wp-content/themes/check-theme no longer has its own tooling. The project's tooling now checks it with the project's settings. Configra leaves the files it doesn't own there. Delete its entry files, which load files this run removes, and the package.json, composer.json, lockfiles, node_modules/, and vendor/ that nothing else needs."
+      "message": "wp-content/themes/check-theme no longer has its own tooling. The project's tooling now checks it with the project's settings. Configra leaves the files it doesn't own there. Delete wp-content/themes/check-theme/.markdownlint-cli2.mjs, wp-content/themes/check-theme/eslint.config.js, wp-content/themes/check-theme/phpcs.xml.dist, wp-content/themes/check-theme/phpstan.neon.dist, wp-content/themes/check-theme/prettier.config.js, wp-content/themes/check-theme/stylelint.config.js, which load files this run removes, and the package.json, composer.json, lockfiles, node_modules/, and vendor/ that nothing else needs."
     },
     {
       "code": "ENTRY_ORPHANED",

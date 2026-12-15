@@ -333,6 +333,266 @@ test("a child with its own repository or a linked child is left out of the site'
   assert.deepEqual((await appliedIn(rootDir))["."].children, {});
 });
 
+test("child-local tooling is one run at the site root with the nested layout", async (t) => {
+  const { context, rootDir, runs } = await stage(t, {
+    overrides: { tooling: { scope: "Site with child-local tooling" } },
+    responses: ["init-nested"],
+  });
+
+  await setupTooling(context);
+  assert.equal(runs.length, 1);
+  assert.deepEqual(runs[0].args, [
+    "init",
+    "--cwd",
+    rootDir,
+    "--config",
+    runs[0].file,
+    "--json",
+    "--install",
+    "--install-hooks",
+  ]);
+
+  // Configra gives each child its plugin or theme preset itself, and takes the prefix and text domain from
+  // the same place as in the single layout.
+  assert.deepEqual(runs[0].selections, {
+    version: 1,
+    project: "wordpress-site",
+    layout: "nested",
+    packages: [themePath, pluginPath],
+    commitMessages: "plain",
+    wordpress: { packages: { [themePath]: themeValues, [pluginPath]: pluginValues } },
+  });
+
+  assert.deepEqual(validate(readFixture("schemas/config.v1"), runs[0].selections), []);
+  const captured = readFixture("init-nested").selections;
+
+  assert.equal(captured.layout, "nested");
+  assert.deepEqual(captured.wordpress.packages, runs[0].selections.wordpress.packages);
+  assert.deepEqual(await appliedIn(rootDir), { ".": { ...appliedBoth, scope: "Site with child-local tooling" } });
+
+  // A child with its own repository can't be a nested package either, and the Site scope names no layout.
+  const leftOut = await stage(t, {
+    overrides: { tooling: { scope: "Site with child-local tooling" } },
+    responses: ["init-nested"],
+  });
+
+  await mkdir(path.join(leftOut.rootDir, pluginPath, ".git"));
+  await setupTooling(leftOut.context);
+  assert.deepEqual(leftOut.runs[0].selections.packages, [themePath]);
+  assert.equal(leftOut.runs[0].selections.layout, "nested");
+  assert.match(printed(leftOut.events), /has its own Git repository, so the site's tooling leaves it out/);
+
+  const site = await stage(t, { responses: ["init-site"] });
+
+  await setupTooling(site.context);
+  assert.ok(!Object.hasOwn(site.runs[0].selections, "layout"));
+});
+
+test("the layout follows the scope answer when it changes, and a layout chosen through Configra stays", async (t) => {
+  const childLocal = "Site with child-local tooling";
+  const nested = { ...savedSiteSelections(), ...readFixture("init-nested").selections };
+
+  // Site to child-local: the saved selections gain the nested layout, and nothing else changes.
+  const toNested = await stage(t, {
+    overrides: { tooling: { scope: childLocal } },
+    applied: { ".": appliedBoth },
+    responses: ["update-nested-unchanged"],
+  });
+
+  const single = savedSiteSelections();
+
+  await saveSelections(toNested.rootDir, single);
+  await setupTooling(toNested.context);
+  assert.deepEqual(toNested.runs[0].args.slice(0, 4), ["update", "--cwd", toNested.rootDir, "--config"]);
+  assert.deepEqual(toNested.runs[0].selections, { ...single, layout: "nested" });
+  assert.equal((await appliedIn(toNested.rootDir))["."].scope, childLocal);
+
+  // Child-local to Site: the layout field goes, and Configra keeps each child's overrides for a switch back.
+  const toSingle = await stage(t, {
+    applied: { ".": { ...appliedBoth, scope: childLocal } },
+    responses: ["update-nested-to-single"],
+  });
+
+  // Only the plugin's installed packages are still there, so the notice names that directory alone.
+  await mkdir(path.join(toSingle.rootDir, pluginPath, "vendor"));
+  await saveSelections(toSingle.rootDir, nested);
+  await setupTooling(toSingle.context);
+  const { layout, ...withoutLayout } = nested;
+
+  assert.equal(layout, "nested");
+  assert.deepEqual(toSingle.runs[0].selections, withoutLayout);
+  assert.deepEqual(toSingle.runs[0].selections.overrides, nested.overrides);
+  assert.deepEqual(validate(readFixture("schemas/config.v1"), toSingle.runs[0].selections), []);
+  assert.equal((await appliedIn(toSingle.rootDir))["."].scope, "Site");
+
+  // Configra reports each directory that loses its tooling, and Devella prints that like any diagnostic.
+  const removals = readFixture("update-nested-to-single").diagnostics.filter(({ code }) =>
+    ["PLAN_PACKAGE_TOOLING_REMOVED", "ENTRY_ORPHANED"].includes(code),
+  );
+
+  assert.equal(new Set(removals.map(({ code }) => code)).size, 2);
+  for (const { message } of removals) assert.ok(printed(toSingle.events).includes(message));
+  assert.ok(printed(toSingle.events).includes(`Delete ${pluginPath}/vendor/ before the next commit`));
+
+  // The answer didn't change, so a layout the user set through Configra is theirs: an unchanged rerun.
+  const kept = await stage(t, { applied: { ".": appliedBoth }, responses: ["update-nested-unchanged"] });
+
+  await saveSelections(kept.rootDir, nested);
+  await setupTooling(kept.context);
+  assert.deepEqual(kept.runs[0].args, ["update", "--cwd", kept.rootDir, "--json", "--install", "--install-hooks"]);
+
+  const target = { path: ".", preset: "wordpress-site", children: appliedBoth.children, gitRoot: true };
+  const nestedTarget = { ...target, layout: "nested" };
+
+  // Without a record, Devella adds the nested layout it was asked for and never takes one away.
+  assert.equal(mergeSelections(single, nestedTarget, toNested.settings, undefined).layout, "nested");
+  assert.equal(mergeSelections(nested, target, toSingle.settings, undefined).layout, "nested");
+  assert.ok(!Object.hasOwn(mergeSelections(single, target, toSingle.settings, undefined), "layout"));
+});
+
+test("a child that moves from child-local tooling to standalone keeps the files its new tooling uses", async (t) => {
+  const applied = { ".": { ...appliedBoth, scope: "Site with child-local tooling" } };
+  const saved = { ...savedSiteSelections(), ...readFixture("init-nested").selections };
+  const removal = readFixture("update-nested-child-moved");
+  const keeps = `Keep the files that the warnings above say to delete in ${pluginPath}. Its new standalone tooling uses them.`;
+
+  assert.ok(
+    removal.diagnostics.some(
+      ({ code, path: where }) => code === "PLAN_PACKAGE_TOOLING_REMOVED" && where === pluginPath,
+    ),
+  );
+
+  const { context, rootDir, runs, events } = await movingStage(t, {
+    scope: "Standalone plugin",
+    applied,
+    saved,
+    responses: ["update-nested-child-moved", "init-standalone-plugin"],
+  });
+
+  for (const child of [themePath, pluginPath]) await mkdir(path.join(rootDir, child, "vendor"));
+
+  await setupTooling(context);
+
+  // The theme stays in the site, in the default layout, and the plugin's entry holds nothing of the user's.
+  assert.ok(!Object.hasOwn(runs[0].selections, "layout"));
+  assert.deepEqual(runs[0].selections.packages, [themePath]);
+  assert.deepEqual(Object.keys(runs[0].selections.overrides), [themePath]);
+  assert.deepEqual(validate(readFixture("schemas/config.v1"), runs[0].selections), []);
+  for (const { message } of removal.diagnostics) assert.ok(printed(events).includes(message));
+  // Only the child that stays in the site is told to delete its installed packages.
+  assert.ok(printed(events).includes(`Delete ${themePath}/vendor/ before the next commit`));
+  assert.ok(!printed(events).includes(`${pluginPath}/vendor/ before`));
+  const messages = events.map(([, message]) => message);
+
+  assert.ok(
+    messages.indexOf(keeps) >
+      messages.findIndex((message) => message?.startsWith(`Development tooling is set up for ${pluginPath}`)),
+  );
+
+  // An answer that leaves no site child takes the layout out too.
+  const emptied = await movingStage(t, {
+    scope: "Standalone theme and plugin",
+    applied,
+    saved,
+    responses: ["update-nested-child-moved", "init-standalone-theme", "init-standalone-plugin"],
+  });
+
+  await setupTooling(emptied.context);
+  assert.ok(!Object.hasOwn(emptied.runs[0].selections, "layout"));
+  assert.deepEqual(emptied.runs[0].selections.packages, []);
+  assert.deepEqual(emptied.runs[0].selections.overrides, {});
+
+  // Derived from captures: the same removal in a run whose install failed. A rerun doesn't report it again.
+  const failedRun = { ...readFixture("install-failed-composer"), diagnostics: removal.diagnostics };
+  const interrupted = await movingStage(t, { scope: "Standalone plugin", applied, saved, responses: [failedRun] });
+
+  await assert.rejects(setupTooling(interrupted.context), (error) => error.kind === "dependencies");
+  assert.match(printed(interrupted.events), /check-plugin wasn't made a standalone project yet.*Keep the files/);
+});
+
+test("a composer.json that Configra emptied is deleted before a standalone child's first run", async (t) => {
+  /**
+   * Set up the standalone plugin with a `composer.json` of its own.
+   *
+   * @param {string} text The file's content before the stage.
+   * @param {boolean} [again=false] Whether the plugin already has Configra's saved selections.
+   * @returns {Promise<string|null>} The file's content after the stage, or null when it's gone.
+   */
+  const composerAfter = async (text, again = false) => {
+    const { context, rootDir } = await stage(t, {
+      overrides: { theme: noChild, tooling: { scope: "Standalone plugin" } },
+      responses: [again ? "update-unchanged" : "init-standalone-plugin"],
+    });
+    const file = path.join(rootDir, pluginPath, "composer.json");
+
+    if (again) {
+      await saveSelections(path.join(rootDir, pluginPath), readFixture("init-standalone-plugin").selections);
+    }
+
+    await writeFile(file, text);
+    await setupTooling(context);
+
+    return readFile(file, "utf8").catch(() => null);
+  };
+
+  for (const empty of ["{}\n", "{}", "{\n}\n"]) assert.equal(await composerAfter(empty), null);
+  assert.equal(await composerAfter('{ "name": "a/b" }\n'), '{ "name": "a/b" }\n');
+  assert.equal(await composerAfter("not JSON"), "not JSON");
+  assert.equal(await composerAfter("{}\n", true), "{}\n");
+});
+
+test("conflicts over files and fields that a scope change makes unnecessary can keep or delete each one", async (t) => {
+  const document = readFixture("nested-removal-conflict");
+  const saved = { ...savedSiteSelections(), ...readFixture("init-nested").selections };
+  const decided = readFixture("nested-removal-decided").conflicts;
+  const { questions, prompt } = conflictPrompt(decided.map(({ decision }) => (decision === "retain" ? keep : replace)));
+
+  const { context, rootDir, runs } = await stage(t, {
+    applied: { ".": { ...appliedBoth, scope: "Site with child-local tooling" } },
+    responses: ["nested-removal-conflict", "nested-removal-decided"],
+    prompt,
+  });
+
+  await saveSelections(rootDir, saved);
+  await setupTooling(context);
+
+  // One is a field of a manifest, and the choice says that Configra may delete it.
+  assert.ok(document.conflicts.some(({ id }) => id.startsWith(`${pluginPath}/package.json#`)));
+  assert.equal(questions.length, document.conflicts.length);
+  for (const { choices } of questions) assert.ok(choices.some((choice) => /may overwrite or delete/.test(choice)));
+  assert.deepEqual(
+    runs[1].args.filter((argument, index) => runs[1].args[index - 1] === "--decision"),
+    decided.map(({ id, decision }) => `${id}=${decision}`),
+  );
+});
+
+test("every child left out of a nested run, and a workspace Configra wants by name, are reported", async (t) => {
+  const childLocal = { tooling: { scope: "Site with child-local tooling" } };
+  const none = await stage(t, { overrides: childLocal, responses: ["init-site-without-children"] });
+
+  for (const child of [themePath, pluginPath]) await mkdir(path.join(none.rootDir, child, ".git"));
+
+  await setupTooling(none.context);
+  assert.deepEqual(none.runs[0].selections, {
+    version: 1,
+    project: "wordpress-site",
+    layout: "nested",
+    commitMessages: "plain",
+  });
+
+  // Derived from a capture: Devella registers no npm workspaces, so no scenario produces this error.
+  const workspace = await stage(t, {
+    overrides: childLocal,
+    responses: [withCode("decision-unknown", "PLAN_DECISION_UNKNOWN", "SELECTION_WORKSPACE_BY_PATH")],
+  });
+
+  await assert.rejects(
+    setupTooling(workspace.context),
+    (error) => error instanceof ToolingError && error.kind === "failed",
+  );
+  assert.equal(workspace.runs.length, 1);
+});
+
 test("a standalone scope runs Configra in each child with its preset, and the site gets no run", async (t) => {
   const { context, rootDir, runs, calls } = await stage(t, {
     overrides: { tooling: { scope: "Standalone theme and plugin" } },

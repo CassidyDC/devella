@@ -61,6 +61,7 @@
                   "javascript",
                   "typescript",
                   "css",
+                  "scss",
                   "php"
                 ]
               },
@@ -70,7 +71,8 @@
               "type": "array",
               "items": {
                 "enum": [
-                  "react"
+                  "react",
+                  "vue"
                 ]
               },
               "description": "Replaces the inherited UI frameworks."
@@ -96,6 +98,12 @@
                     "wordpress"
                   ]
                 },
+                "scss": {
+                  "enum": [
+                    "community",
+                    "wordpress"
+                  ]
+                },
                 "php": {
                   "enum": [
                     "community",
@@ -116,11 +124,19 @@
                   "prettier",
                   "markdownlint",
                   "eslint",
+                  "tsc",
                   "stylelint",
+                  "stylelint-scss",
                   "php-lint",
                   "phpcs",
+                  "php-compatibility",
                   "phpstan",
-                  "lefthook"
+                  "actionlint",
+                  "lefthook",
+                  "commitlint",
+                  "vscode",
+                  "github-actions",
+                  "agents-md"
                 ]
               },
               "description": "Replaces the inherited tools."
@@ -212,6 +228,7 @@
           "javascript",
           "typescript",
           "css",
+          "scss",
           "php"
         ]
       },
@@ -221,7 +238,8 @@
       "type": "array",
       "items": {
         "enum": [
-          "react"
+          "react",
+          "vue"
         ]
       },
       "description": "Selected UI frameworks. Replaces the preset's list."
@@ -247,6 +265,12 @@
             "wordpress"
           ]
         },
+        "scss": {
+          "enum": [
+            "community",
+            "wordpress"
+          ]
+        },
         "php": {
           "enum": [
             "community",
@@ -267,11 +291,19 @@
           "prettier",
           "markdownlint",
           "eslint",
+          "tsc",
           "stylelint",
+          "stylelint-scss",
           "php-lint",
           "phpcs",
+          "php-compatibility",
           "phpstan",
-          "lefthook"
+          "actionlint",
+          "lefthook",
+          "commitlint",
+          "vscode",
+          "github-actions",
+          "agents-md"
         ]
       },
       "description": "Selected tools. Replaces the default list: editorconfig, gitignore, gitattributes, prettier, markdownlint, and lefthook, plus the tools for the selected languages. A tool with nothing to check, such as a PHP tool before a WordPress site selects a plugin or theme, stays here but isn't set up."
@@ -283,6 +315,13 @@
         "off"
       ],
       "description": "How the commit-msg hook checks subjects. Defaults to plain, or to off without the lefthook tool."
+    },
+    "agentCommits": {
+      "enum": [
+        "on-request",
+        "when-verified"
+      ],
+      "description": "When the generated AGENTS.md tells an agent to commit: on-request, the default, or when-verified, after the checks pass."
     },
     "exclusions": {
       "type": "object",

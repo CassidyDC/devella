@@ -11,9 +11,11 @@
     "dryRun",
     "changes",
     "conflicts",
+    "proposals",
     "dependencies",
     "scripts",
     "hooks",
+    "prerequisites",
     "commands",
     "diagnostics"
   ],
@@ -111,6 +113,7 @@
                       "javascript",
                       "typescript",
                       "css",
+                      "scss",
                       "php"
                     ]
                   },
@@ -120,7 +123,8 @@
                   "type": "array",
                   "items": {
                     "enum": [
-                      "react"
+                      "react",
+                      "vue"
                     ]
                   },
                   "description": "Replaces the inherited UI frameworks."
@@ -146,6 +150,12 @@
                         "wordpress"
                       ]
                     },
+                    "scss": {
+                      "enum": [
+                        "community",
+                        "wordpress"
+                      ]
+                    },
                     "php": {
                       "enum": [
                         "community",
@@ -166,11 +176,19 @@
                       "prettier",
                       "markdownlint",
                       "eslint",
+                      "tsc",
                       "stylelint",
+                      "stylelint-scss",
                       "php-lint",
                       "phpcs",
+                      "php-compatibility",
                       "phpstan",
-                      "lefthook"
+                      "actionlint",
+                      "lefthook",
+                      "commitlint",
+                      "vscode",
+                      "github-actions",
+                      "agents-md"
                     ]
                   },
                   "description": "Replaces the inherited tools."
@@ -262,6 +280,7 @@
               "javascript",
               "typescript",
               "css",
+              "scss",
               "php"
             ]
           },
@@ -271,7 +290,8 @@
           "type": "array",
           "items": {
             "enum": [
-              "react"
+              "react",
+              "vue"
             ]
           },
           "description": "Selected UI frameworks. Replaces the preset's list."
@@ -297,6 +317,12 @@
                 "wordpress"
               ]
             },
+            "scss": {
+              "enum": [
+                "community",
+                "wordpress"
+              ]
+            },
             "php": {
               "enum": [
                 "community",
@@ -317,11 +343,19 @@
               "prettier",
               "markdownlint",
               "eslint",
+              "tsc",
               "stylelint",
+              "stylelint-scss",
               "php-lint",
               "phpcs",
+              "php-compatibility",
               "phpstan",
-              "lefthook"
+              "actionlint",
+              "lefthook",
+              "commitlint",
+              "vscode",
+              "github-actions",
+              "agents-md"
             ]
           },
           "description": "Selected tools. Replaces the default list: editorconfig, gitignore, gitattributes, prettier, markdownlint, and lefthook, plus the tools for the selected languages. A tool with nothing to check, such as a PHP tool before a WordPress site selects a plugin or theme, stays here but isn't set up."
@@ -333,6 +367,13 @@
             "off"
           ],
           "description": "How the commit-msg hook checks subjects. Defaults to plain, or to off without the lefthook tool."
+        },
+        "agentCommits": {
+          "enum": [
+            "on-request",
+            "when-verified"
+          ],
+          "description": "When the generated AGENTS.md tells an agent to commit: on-request, the default, or when-verified, after the checks pass."
         },
         "exclusions": {
           "type": "object",
@@ -508,6 +549,7 @@
               "entry",
               "lines",
               "fields",
+              "settings",
               "selections",
               "state"
             ]
@@ -529,12 +571,14 @@
                     "add-line",
                     "remove-line",
                     "set-field",
-                    "remove-field"
+                    "remove-field",
+                    "add-item",
+                    "remove-item"
                   ]
                 },
                 "target": {
                   "type": "string",
-                  "description": "The line, or a JSON Pointer to the field."
+                  "description": "The line, or a JSON Pointer to the field or to the array that holds the item."
                 },
                 "value": {},
                 "previous": {}
@@ -594,6 +638,30 @@
         },
         "additionalProperties": false
       }
+    },
+    "proposals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "content",
+          "reason"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Content for files the project already has that Configra never replaces, such as AGENTS.md, to adopt by hand. Each one is listed while the file differs."
     },
     "dependencies": {
       "type": "object",
@@ -700,6 +768,53 @@
         "additionalProperties": false
       }
     },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "required",
+          "found",
+          "status",
+          "neededFor"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The program, such as `node`, `composer`, or `actionlint`."
+          },
+          "required": {
+            "type": "string",
+            "description": "The lowest version, such as `>=24.15.0`, or `any version`."
+          },
+          "found": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "missing",
+              "unsupported"
+            ]
+          },
+          "neededFor": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
     "commands": {
       "type": "array",
       "items": {
@@ -793,8 +908,7 @@
         "repositories",
         "languages",
         "ui",
-        "packageManagers",
-        "prerequisites"
+        "packageManagers"
       ],
       "properties": {
         "wordpress": {
@@ -871,6 +985,7 @@
               "javascript",
               "typescript",
               "css",
+              "scss",
               "php"
             ]
           }
@@ -879,7 +994,8 @@
           "type": "array",
           "items": {
             "enum": [
-              "react"
+              "react",
+              "vue"
             ]
           }
         },
@@ -887,58 +1003,6 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
-        },
-        "prerequisites": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": [
-              "name",
-              "required",
-              "found",
-              "status",
-              "neededFor"
-            ],
-            "properties": {
-              "name": {
-                "enum": [
-                  "node",
-                  "npm",
-                  "git",
-                  "php",
-                  "composer",
-                  "lefthook"
-                ]
-              },
-              "required": {
-                "type": "string"
-              },
-              "found": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "status": {
-                "enum": [
-                  "ok",
-                  "missing",
-                  "unsupported"
-                ]
-              },
-              "neededFor": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            },
-            "additionalProperties": false
           }
         }
       },

@@ -62,6 +62,9 @@ export const defaultEnvironment = Object.freeze({ git: Object.freeze({ root: nul
 /** The tooling scope that every project can use: the site's root tooling checks its custom theme and plugin. */
 export const siteScope = "Site";
 
+/** The tooling scope that gives each custom theme and plugin tooling of its own inside the site's repository. */
+export const childLocalScope = "Site with child-local tooling";
+
 /** The standalone tooling scopes, with the custom directories each one makes a project of its own. */
 const standaloneScopes = Object.freeze({
   "Standalone theme": Object.freeze(["theme"]),
@@ -81,8 +84,9 @@ export function standaloneKinds(scope) {
 
 /**
  * List the tooling scopes that apply to the settings collected so far.
- * A standalone scope gives a custom directory its own Git repository, so it needs the user's yes to Git, and
- * it is offered only for the directories the user chose to create.
+ * Child-local tooling needs a custom directory to set up. A standalone scope gives a custom directory its own
+ * Git repository, so it needs the user's yes to Git, and it is offered only for the directories the user
+ * chose to create.
  *
  * @param {object} settings Active settings collected so far.
  * @returns {string[]} The scope choices, starting with the default.
@@ -94,7 +98,7 @@ export function toolingScopeChoices(settings) {
     (scope) => settings.git?.enabled && standaloneScopes[scope].every((kind) => created.includes(kind)),
   );
 
-  return [siteScope, ...standalone];
+  return [siteScope, ...(created.length ? [childLocalScope] : []), ...standalone];
 }
 
 /** Commit-message checks offered when Git hooks are activated. */
@@ -319,7 +323,7 @@ export function createSettingsSchema(rootDir, environment = defaultEnvironment) 
         message: "Where should tooling be configured?",
         choices: toolingScopeChoices,
         initial: siteScope,
-        hint: "Site tooling's PHPStan sees sibling plugins and themes; standalone tooling sees only the WordPress stubs. A standalone theme or plugin gets its own Git repository.",
+        hint: "Site: the root's checks cover the custom theme and plugin. Child-local: each gets checks of its own in the site's repository. Standalone: each gets its own Git repository and checks, whose PHPStan sees only the WordPress stubs.",
         // The question is skipped while Site is the only choice.
         enabled: (settings) => !!settings.tooling.enabled && toolingScopeChoices(settings).length > 1,
       },
