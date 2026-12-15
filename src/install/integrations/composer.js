@@ -3,12 +3,17 @@
  * @file Prepare project Composer settings and dependencies for WordPress.
  */
 
-import { writeFile } from "node:fs/promises";
+import { stat, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { detectJsonStyle, parseJson, stringifyJson } from "../../system/json.js";
 import { assertProjectPath } from "../../system/paths.js";
+import { CommandError } from "../../system/process.js";
 import { readOptionalFile } from "../filesystem.js";
 import { renderComposer } from "../templates/composer.js";
+
+/** Composer's exit code when `composer.lock` is out of date with `composer.json`. */
+const outdatedLockExitCode = 4;
 
 /**
  * Parse Composer JSON and validate the object fields managed by the installer.
@@ -53,13 +58,37 @@ export function readComposer(text) {
 }
 
 /**
+ * Decide whether the tooling stage can repair an outdated `composer.lock` later in this run.
+ * Configra writes `composer.json` before it installs, so a tooling install that didn't finish leaves its PHP
+ * tools missing from the lock. Its next `update --install` adds them without changing the locked WordPress.
+ *
+ * @param {import("../run.js").InstallContext} context Project root, normalized settings, and the installed Configra.
+ * @returns {Promise<boolean>} Whether the project has Configra's saved selections and WordPress core in place, tooling is on, and Configra is found.
+ */
+async function toolingRepairsLock({ rootDir, settings, configra }) {
+  if (!settings.tooling.enabled || !configra) return false;
+
+  if ((await readOptionalFile(await assertProjectPath(rootDir, ".configra/config.json"))) === null) return false;
+
+  try {
+    return (await stat(path.join(rootDir, settings.wordpress.coreDir, "wp-includes"))).isDirectory();
+  } catch (error) {
+    if (error.code === "ENOENT" || error.code === "ENOTDIR") return false;
+
+    throw error;
+  }
+}
+
+/**
  * Merge required WordPress Composer settings and install project dependencies.
  *
- * @param {import("../run.js").InstallContext} context Project root, normalized settings, runner, and reporter.
+ * @param {import("../run.js").InstallContext} context Project root, normalized settings, runner, reporter, and the installed Configra.
  * @returns {Promise<void>} Resolves when Composer has installed WordPress dependencies.
  * @throws {Error} If the manifest is invalid or Composer exits unsuccessfully.
  */
-export async function prepareComposer({ rootDir, settings, runCommand, reporter }) {
+export async function prepareComposer(context) {
+  const { rootDir, settings, runCommand, reporter } = context;
+
   reporter.heading("Preparing Composer and WordPress Core Files");
   const filename = await assertProjectPath(rootDir, "composer.json");
   const previous = await readOptionalFile(filename);
@@ -83,9 +112,21 @@ export async function prepareComposer({ rootDir, settings, runCommand, reporter 
     await writeFile(filename, stringifyJson(composer, detectJsonStyle(previous)));
   }
 
-  if (composer.require?.["roots/wordpress"] || composer["require-dev"]?.["roots/wordpress"]) {
-    await runCommand("composer", ["install", "--no-interaction"], { cwd: rootDir });
-  } else {
+  if (!composer.require?.["roots/wordpress"] && !composer["require-dev"]?.["roots/wordpress"]) {
     await runCommand("composer", ["require", "--dev", "--no-interaction", "roots/wordpress"], { cwd: rootDir });
+
+    return;
   }
+
+  const result = await runCommand("composer", ["install", "--no-interaction"], { cwd: rootDir, allowFailure: true });
+
+  if (result.exitCode === outdatedLockExitCode && (await toolingRepairsLock(context))) {
+    reporter.warn(
+      "composer.lock is out of date with composer.json. The tooling stage updates it when a tooling install didn't finish.",
+    );
+
+    return;
+  }
+
+  if (result.exitCode !== 0) throw new CommandError("composer", result);
 }

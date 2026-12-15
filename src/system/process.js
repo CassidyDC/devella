@@ -16,7 +16,7 @@ import { spawn } from "node:child_process";
 /**
  * @typedef {object} CommandOptions Subprocess behavior and output routing.
  * @property {string} cwd Working directory required for process execution.
- * @property {"stream"|"capture"|"silent"} [output="stream"] Whether output is forwarded, captured, or discarded.
+ * @property {"stream"|"capture"|"json"|"silent"} [output="stream"] Whether output is forwarded, captured, or discarded. `json` is for a command that prints one JSON document: standard output is captured without being shown, and standard error is shown as it arrives and captured too.
  * @property {boolean} [allowFailure=false] Resolve nonzero exits instead of rejecting.
  * @property {NodeJS.WritableStream} [stdout=process.stdout] Destination for streamed standard output.
  * @property {NodeJS.WritableStream} [stderr=process.stderr] Destination for streamed standard error.
@@ -83,7 +83,7 @@ export function runCommand(
 
     child.stderr.setEncoding("utf8").on("data", (chunk) => {
       if (output !== "silent") stderr += chunk;
-      if (output === "stream") errorStream.write(chunk);
+      if (output === "stream" || output === "json") errorStream.write(chunk);
     });
 
     child.once("error", (cause) =>

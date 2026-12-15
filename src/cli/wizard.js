@@ -190,6 +190,24 @@ export async function collectSettings(rootDir, existing, { prompt, reporter, env
 }
 
 /**
+ * Keep the record of applied tooling when the user starts from scratch.
+ * It describes what Devella added to Configra's saved selections, which a restart leaves on disk, so the
+ * tooling stage can still tell Devella's packages from the user's.
+ *
+ * @param {string} text Saved configuration text, which may be invalid.
+ * @returns {object} Settings holding only `tooling.applied`, or nothing when the file can't be read.
+ */
+function appliedTooling(text) {
+  try {
+    const applied = parseConfig(text).tooling?.applied;
+
+    return applied ? { tooling: { applied } } : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
  * Show the setup warning, collect answers, and confirm whether to run.
  *
  * @param {{rootDir: string, prompt: (options: object) => Promise<object>, reporter: object, environment?: import("../config/settings.js").SettingsEnvironment}} options Wizard dependencies and the facts that decide which questions apply.
@@ -225,6 +243,7 @@ export async function runWizard({ rootDir, prompt, reporter, environment }) {
     restart = reuse === "Start from scratch";
 
     if (!restart) existing = parseConfig(text);
+    else existing = appliedTooling(text);
   }
 
   const settings = await collectSettings(rootDir, existing, { prompt, reporter, environment });

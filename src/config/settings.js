@@ -67,14 +67,13 @@ export const commitMessageModes = ["Plain", "Conventional", "Off"];
 
 /**
  * Decide whether a field is asked and enters execution settings.
- * A hidden field belongs to an installer stage that doesn't act on it yet, so it is never active.
  *
  * @param {object} field Field metadata from the settings schema.
  * @param {object} settings Active settings collected so far, in schema order.
  * @returns {boolean} Whether the field is active.
  */
 export function isFieldActive(field, settings) {
-  return !field.hidden && (!field.enabled || !!field.enabled(settings));
+  return !field.enabled || !!field.enabled(settings);
 }
 
 /**
@@ -246,24 +245,21 @@ export function createSettingsSchema(rootDir, environment = defaultEnvironment) 
     tooling: {
       enabled: confirm("Set up development tooling with Configra?", {
         hint: "Configra adds linting, formatting, and static analysis, and installs the tools they need.",
-        hidden: true,
+        // Without Configra the questions aren't asked and the tooling stage is skipped.
         enabled: () => environment.configra,
       }),
       scope: {
         ...select("Where should tooling be configured?", toolingScopes),
         hint: "Site tooling's PHPStan sees sibling plugins and themes; standalone tooling sees only the WordPress stubs.",
-        hidden: true,
         enabled: ({ tooling }) => tooling.enabled && toolingScopes.length > 1,
       },
       hooks: confirm("Activate Git hooks for linting and formatting?", {
         hint: "Checks staged files before each commit.",
-        hidden: true,
         enabled: (settings) => settings.tooling.enabled && targetsAreGitRoots(settings),
       }),
       commitMessages: {
         ...select("How should the commit-message hook check subjects?", commitMessageModes),
         hint: "Plain: a sentence-style subject of at most 72 characters, without a type prefix or trailing period.",
-        hidden: true,
         enabled: ({ tooling }) => tooling.enabled && tooling.hooks,
       },
     },

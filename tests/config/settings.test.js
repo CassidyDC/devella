@@ -12,11 +12,12 @@ import { validateField } from "../../src/config/validation.js";
 import { credentialAnswers, savedSettings, recordingReporter } from "../fixtures/project.js";
 
 /**
- * List the tooling fields of the default schema.
+ * List the tooling fields of a schema.
  *
+ * @param {object} [environment] Git layout and Configra availability.
  * @returns {object[]} Tooling field definitions.
  */
-const toolingFields = () => Object.values(createSettingsSchema("/tmp/test-site").tooling);
+const toolingFields = (environment) => Object.values(createSettingsSchema("/tmp/test-site", environment).tooling);
 
 test("disabled logging needs no path and inactive custom settings never execute", () => {
   const raw = savedSettings({
@@ -115,36 +116,86 @@ test("a stale answer to a question that no longer applies doesn't open its follo
   assert.deepEqual(requested, Object.keys(credentialAnswers));
 });
 
-test("the Git question is asked, and tooling questions stay hidden until the tooling stage acts on them", async () => {
-  const environment = { git: { root: null }, configra: true };
+test("the tooling questions are asked when Configra is found, and skipped with their settings when it isn't", async () => {
   const raw = { ...savedSettings(), git: {} };
-  const requested = [];
 
-  const settings = await collectSettings("/tmp/test-site", raw, {
-    environment,
-    reporter: recordingReporter().reporter,
-    prompt: async ({ name, initial }) => {
-      requested.push(name);
-      return { [name]: credentialAnswers[name] ?? initial };
-    },
+  /**
+   * Collect the settings and list the questions asked after the administrator's.
+   *
+   * @param {object} environment Git layout and Configra availability.
+   * @param {object} [answers={}] Answers by question name, where the default isn't wanted.
+   * @returns {Promise<{requested: string[], settings: object}>} The questions asked and the collected settings.
+   */
+  const collect = async (environment, answers = {}) => {
+    const requested = [];
+
+    const settings = await collectSettings("/tmp/test-site", raw, {
+      environment,
+      reporter: recordingReporter().reporter,
+      prompt: async ({ name, message, initial }) => {
+        if (!Object.hasOwn(credentialAnswers, name)) requested.push(message);
+
+        return { [name]: credentialAnswers[name] ?? answers[message] ?? initial };
+      },
+    });
+
+    return { requested, settings };
+  };
+
+  const questions = {
+    git: "Initialize Git repositories?",
+    tooling: "Set up development tooling with Configra?",
+    hooks: "Activate Git hooks for linting and formatting?",
+    commitMessages: "How should the commit-message hook check subjects?",
+  };
+
+  const found = { git: { root: null }, configra: true };
+  const everything = await collect(found);
+
+  // The scope question is skipped while Site is the only choice.
+  assert.deepEqual(everything.requested, Object.values(questions));
+  assert.deepEqual(everything.settings.git, { enabled: true });
+  assert.deepEqual(everything.settings.tooling, { enabled: true, hooks: true, commitMessages: "Plain" });
+
+  assert.deepEqual(normalizeSettings(everything.settings, "/tmp/test-site", found).tooling, {
+    enabled: true,
+    scope: "Site",
+    hooks: true,
+    commitMessages: "Plain",
   });
 
-  assert.deepEqual(requested, [...Object.keys(credentialAnswers), "enabled"]);
-  assert.deepEqual(settings.git, { enabled: true });
-  assert.deepEqual(settings.tooling, {});
+  // Hooks need a repository root, so declining Git skips both hook questions.
+  const withoutGit = await collect(found, { [questions.git]: false });
 
+  assert.deepEqual(withoutGit.requested, [questions.git, questions.tooling]);
+  assert.deepEqual(withoutGit.settings.tooling, { enabled: true });
+
+  const withoutHooks = await collect(found, { [questions.hooks]: false });
+
+  assert.deepEqual(withoutHooks.requested, [questions.git, questions.tooling, questions.hooks]);
+
+  const declined = await collect(found, { [questions.tooling]: false });
+
+  assert.deepEqual(declined.requested, [questions.git, questions.tooling]);
+  assert.deepEqual(normalizeSettings(declined.settings, "/tmp/test-site", found).tooling, { enabled: false });
+
+  const notFound = { git: { root: null }, configra: false };
+  const hidden = await collect(notFound);
+
+  assert.deepEqual(hidden.requested, [questions.git]);
+  assert.deepEqual(hidden.settings.tooling, {});
+
+  // Saved tooling answers stay in the file and never reach the installer while Configra isn't found.
   const normalized = normalizeSettings(
-    { ...raw, git: { enabled: true }, tooling: { enabled: true, hooks: true } },
+    { ...raw, git: { enabled: true }, tooling: { enabled: true, hooks: true, commitMessages: "Plain" } },
     "/tmp/test-site",
-    environment,
+    notFound,
   );
 
   assert.deepEqual(normalized.git, { enabled: true });
   assert.deepEqual(normalized.tooling, {});
 
-  for (const field of toolingFields()) {
-    assert.equal(isFieldActive(field, normalized), false);
-  }
+  for (const field of toolingFields(notFound)) assert.equal(isFieldActive(field, normalized), false);
 });
 
 test("the new fields are validated like other known fields", () => {
@@ -163,7 +214,7 @@ test("the Git and hooks conditions follow the injected Git lookup", () => {
   const rootDir = "/tmp/test-site";
 
   /**
-   * Read a field's condition with its hidden flag removed, as its installer stage will.
+   * Read whether a field would be asked.
    *
    * @param {object} environment Git layout and Configra availability.
    * @param {string} section Schema section name.
@@ -172,7 +223,7 @@ test("the Git and hooks conditions follow the injected Git lookup", () => {
    * @returns {boolean} Whether the field would be asked.
    */
   const shown = (environment, section, name, settings) =>
-    isFieldActive({ ...createSettingsSchema(rootDir, environment)[section][name], hidden: false }, settings);
+    isFieldActive(createSettingsSchema(rootDir, environment)[section][name], settings);
 
   const noRepository = { git: { root: null }, configra: true };
   const repositoryRoot = { git: { root: rootDir }, configra: true };

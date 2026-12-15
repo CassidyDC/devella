@@ -7,8 +7,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { configFilename, parseConfig, readConfigText, saveConfig } from "../../src/config/store.js";
-import { collectSettings } from "../../src/cli/wizard.js";
+import {
+  configFilename,
+  parseConfig,
+  readAppliedTooling,
+  readConfigText,
+  saveAppliedTooling,
+  saveConfig,
+} from "../../src/config/store.js";
+import { collectSettings, runWizard } from "../../src/cli/wizard.js";
+import { stringifyJson } from "../../src/system/json.js";
 import { credentialAnswers, recordingReporter, temporaryProject, savedSettings } from "../fixtures/project.js";
 
 test("saved JSON retains unknown and deferred keys without administrator passwords", async (t) => {
@@ -51,7 +59,13 @@ test("Git and tooling sections, including the applied record, round-trip through
       scope: "Site",
       hooks: true,
       commitMessages: "Conventional",
-      applied: { ".": { scope: "Site", children: [], commitMessages: "Conventional" } },
+      applied: {
+        ".": {
+          scope: "Site",
+          commitMessages: "conventional",
+          children: { "wp-content/themes/my-theme": { prefix: "CassidyDC\\MyTheme", textDomain: "my-theme" } },
+        },
+      },
     },
   });
 
@@ -69,6 +83,86 @@ test("Git and tooling sections, including the applied record, round-trip through
   assert.deepEqual(collected.tooling, settings.tooling);
   await saveConfig(root, collected);
   assert.deepEqual(parseConfig(await readConfigText(root)), saved);
+});
+
+test("the applied record is saved for each target without a backup, in the file's layout, and only when it changed", async (t) => {
+  const root = await temporaryProject(t);
+  const site = { scope: "Site", commitMessages: "plain", children: {} };
+  const plugin = { scope: "Standalone plugin", children: { ".": { prefix: "my_plugin_", textDomain: "my-plugin" } } };
+
+  assert.deepEqual(await readAppliedTooling(root), {});
+  // The project's Prettier formats the file with tabs, and the record's write keeps them.
+  await writeFile(
+    path.join(root, configFilename),
+    stringifyJson(savedSettings({ tooling: { enabled: true } }), { indent: "\t", eol: "\n", finalNewline: true }),
+  );
+  assert.deepEqual(await readAppliedTooling(root), {});
+  await saveAppliedTooling(root, ".", site);
+  await saveAppliedTooling(root, "wp-content/plugins/my-plugin", plugin);
+  assert.deepEqual(await readAppliedTooling(root), { ".": site, "wp-content/plugins/my-plugin": plugin });
+  const text = await readConfigText(root);
+
+  assert.match(text, /^\{\n\t"ddev": \{\n\t\t"projectName"/);
+  assert.equal(parseConfig(text).tooling.enabled, true);
+  assert.deepEqual(await readdir(root), [configFilename]);
+
+  // An unchanged record isn't written again, whatever the order of its keys.
+  await writeFile(path.join(root, configFilename), text.replace("{\n", "{\n\n"));
+  await saveAppliedTooling(root, ".", { children: {}, commitMessages: "plain", scope: "Site" });
+  assert.equal(await readConfigText(root), text.replace("{\n", "{\n\n"));
+
+  await saveAppliedTooling(root, ".", { ...site, commitMessages: "conventional" });
+  assert.equal((await readAppliedTooling(root))["."].commitMessages, "conventional");
+  assert.deepEqual((await readAppliedTooling(root))["wp-content/plugins/my-plugin"], plugin);
+  assert.deepEqual(await readdir(root), [configFilename]);
+});
+
+test("the applied record survives starting from scratch, and the wizard never asks about it", async (t) => {
+  const root = await temporaryProject(t);
+  const applied = { ".": { scope: "Site", children: {} } };
+  const requested = [];
+
+  await saveConfig(root, savedSettings({ wordpress: { siteTitle: "Old Title" }, tooling: { enabled: true, applied } }));
+
+  const result = await runWizard({
+    rootDir: root,
+    reporter: recordingReporter().reporter,
+    environment: { git: { root: null }, configra: true },
+    prompt: async ({ name, initial }) => {
+      requested.push(name);
+
+      if (name === "reuse") return { reuse: "Start from scratch" };
+
+      if (name === "answer") return { answer: "run" };
+
+      return { [name]: credentialAnswers[name] ?? initial };
+    },
+  });
+
+  assert.equal(result.restart, true);
+  assert.notEqual(result.settings.wordpress.siteTitle, "Old Title");
+  assert.deepEqual(result.settings.tooling.applied, applied);
+  assert.ok(!requested.includes("applied"));
+  await saveConfig(root, result.settings, { restart: true });
+  assert.deepEqual(await readAppliedTooling(root), applied);
+  assert.ok((await readdir(root)).includes("devella-config_000.bak"));
+
+  // A file that can't be read has no record to keep.
+  await writeFile(path.join(root, configFilename), "broken JSON");
+
+  const fresh = await runWizard({
+    rootDir: root,
+    reporter: recordingReporter().reporter,
+    environment: { git: { root: null }, configra: true },
+    prompt: async ({ name, initial }) =>
+      name === "reuse"
+        ? { reuse: "Start from scratch" }
+        : name === "answer"
+          ? { answer: "run" }
+          : { [name]: credentialAnswers[name] ?? initial },
+  });
+
+  assert.equal(fresh.settings.tooling.applied, undefined);
 });
 
 test("the new sections and the applied record must be objects", () => {
