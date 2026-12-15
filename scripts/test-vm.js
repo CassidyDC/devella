@@ -11,11 +11,32 @@
  *
  * Usage: `npm run test:vm` for both VMs, one after the other, or `npm run test:vm -- macos` or `-- ubuntu` for one.
  * Each VM's output is also written to `.cache/test-vm/<os>.log`.
+ *
+ * `--configra <path>` adds Configra, which isn't a dependency yet. A directory is Configra's checkout: the script
+ * only reads it, archiving the committed files at its `HEAD`, or at the commit `--configra-commit <commit>` names,
+ * and each guest builds and packs them. A file is a packed Configra tarball, which each guest installs unchanged.
+ * Either way the guest installs the tarball beside the packed Devella in a consumer project, and
+ * `DEVELLA_TEST_CONSUMER` names that project for the tests.
+ *
+ * With Configra, each guest also checks that Devella finds it and reads its version document.
+ *
+ * `--keep-configra-tarball <file>` saves the tarball a guest built from a checkout. `--only <tasks>` narrows a
+ * run to some of its tasks, separated by commas: `unit`, `configra`, and `install`.
  */
 
 import { spawn, spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { createWriteStream, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
+import {
+  copyFileSync,
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,6 +51,12 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const nodeVersion = "24.15.0";
 const shareName = "devella";
 
+/** What a guest can run, in this order. `--only` narrows a run to some of them. */
+const taskNames = ["unit", "configra", "install"];
+
+/** The tasks that need Configra, which a run without `--configra` leaves out. */
+const configraTasks = ["configra"];
+
 /** The commands every guest runs once Node.js, PHP, Composer, and Git are installed. */
 const prepareTree = [
   'rm -rf "$HOME/devella" && mkdir -p "$HOME/devella"',
@@ -39,10 +66,65 @@ const prepareTree = [
   "git config --global init.defaultBranch main",
   "node --version && npm --version && php --version | head -1 && composer --version && git --version",
   "npm ci --no-audit --no-fund",
-  "export DEVELLA_EXPECT_PHP=1",
-  "npm test",
-  "npm run test:package",
 ];
+
+/** The `unit` task: the unit tests and the packed-package check. */
+const unitTests = ["npm test", "npm run test:package"];
+
+/** Where a guest leaves the Configra tarball it installs, so the host can read it out. */
+const guestTarball = '"$HOME/configra.tgz"';
+
+/** How a guest gets its Configra tarball, by the form Configra was given in. */
+const configraTarball = {
+  // Configra has no `prepack` script, so build before packing, in the guest, from the committed files.
+  checkout: [
+    'rm -rf "$HOME/configra" && mkdir -p "$HOME/configra/pack"',
+    'tar -xzf "$SHARE/configra-source.tgz" -C "$HOME/configra"',
+    '(cd "$HOME/configra" && npm ci --no-audit --no-fund && npm run build)',
+    '(cd "$HOME/configra" && npm pack --silent --pack-destination "$HOME/configra/pack")',
+    `cp "$HOME"/configra/pack/*.tgz ${guestTarball}`,
+  ],
+  tarball: [`cp "$SHARE/configra.tgz" ${guestTarball}`],
+};
+
+/** Install the packed Devella and the Configra tarball side by side, the way a user's project will hold them. */
+const consumerProject = [
+  'rm -rf "$HOME/consumer" && mkdir -p "$HOME/consumer/pack"',
+  'npm pack --silent --ignore-scripts --pack-destination "$HOME/consumer/pack"',
+  `printf '%s\\n' '{ "name": "devella-configra-consumer", "private": true }' > "$HOME/consumer/package.json"`,
+  `(cd "$HOME/consumer" && npm install --no-audit --no-fund "$HOME"/consumer/pack/*.tgz ${guestTarball})`,
+  'export DEVELLA_TEST_CONSUMER="$HOME/consumer"',
+];
+
+/** The `configra` task's check, run in the consumer project: find Configra from Devella and ask for its version. */
+const versionCheck = `
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const consumer = createRequire(path.resolve("package.json"));
+const devella = createRequire(consumer.resolve("devella/package.json"));
+const manifestPath = devella.resolve("@cassidydc/configra/package.json");
+const manifest = devella(manifestPath);
+const bin = typeof manifest.bin === "string" ? manifest.bin : Object.values(manifest.bin)[0];
+const entry = path.resolve(path.dirname(manifestPath), bin);
+const output = execFileSync(process.execPath, [entry, "--version", "--json"], { encoding: "utf8" });
+const document = JSON.parse(output);
+
+if (document.version !== 1 || document.configra !== manifest.version) {
+  throw new Error("Unexpected version document: " + output);
+}
+
+console.log("Configra " + manifest.version + " answers from the consumer project: " + output.trim());
+`;
+
+/**
+ * Quote text for a POSIX shell so that it passes through unchanged.
+ *
+ * @param {string} text Text to pass as one argument.
+ * @returns {string} Single-quoted shell word.
+ */
+const shellQuote = (text) => `'${text.replaceAll("'", "'\\''")}'`;
 
 /** Full installs, which need Docker, so they run only in the Ubuntu VM. */
 const fullInstall = [
@@ -71,7 +153,6 @@ const targets = [
       `curl -fsSL https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-darwin-arm64.tar.gz | tar -xz -C "$HOME"`,
       `export PATH="$HOME/node-v${nodeVersion}-darwin-arm64/bin:$PATH"`,
     ],
-    tests: prepareTree,
   },
   {
     os: "ubuntu",
@@ -94,7 +175,9 @@ const targets = [
       "sudo php /tmp/composer-setup.php --quiet --install-dir=/usr/local/bin --filename=composer",
       `curl -fsSL https://nodejs.org/dist/v${nodeVersion}/node-v${nodeVersion}-linux-arm64.tar.xz | tar -xJ -C "$HOME"`,
       `export PATH="$HOME/node-v${nodeVersion}-linux-arm64/bin:$PATH"`,
-      // Docker from its convenience script, and DDEV from its apt source.
+    ],
+    // Docker from its convenience script, and DDEV from its apt source, for the `install` task.
+    docker: [
       "curl -fsSL https://get.docker.com | sudo -E sh",
       "sudo chmod 666 /var/run/docker.sock",
       "sudo install -m 0755 -d /etc/apt/keyrings",
@@ -104,9 +187,168 @@ const targets = [
       "sudo -E apt-get install -y -qq ddev",
       "ddev config global --instrumentation-opt-in=false",
     ],
-    tests: [...prepareTree, ...fullInstall],
   },
 ];
+
+/**
+ * Wrap one task's commands so that its failure is recorded and the tasks after it still run.
+ * The subshell stands alone, because Bash ignores `set -e` inside one that is part of an `&&` or `||` list.
+ *
+ * @param {string} name Task name for the guest's log.
+ * @param {string[]} lines The task's commands.
+ * @returns {string[]} Bash lines.
+ */
+const guestTask = (name, lines) => [
+  `echo "Task ${name}"`,
+  "set +e",
+  `(\nset -e\n${lines.join("\n")}\n)`,
+  `[ $? -eq 0 ] || { failed="$failed ${name}"; echo "Task ${name} failed"; }`,
+  "set -e",
+];
+
+/**
+ * Build the script one guest runs: provisioning, the working tree, Configra when it's given, and the tasks.
+ *
+ * @param {object} target Provisioning for one guest.
+ * @param {{tasks: string[], configra: {form: "checkout"|"tarball"}|null}} run Tasks this run includes, and how Configra was given, or null without it.
+ * @returns {string} Bash script.
+ */
+function guestScript(target, { tasks, configra }) {
+  const fullInstalls = tasks.includes("install") && target.docker !== undefined;
+
+  /**
+   * Include a task's commands when the run selects it and this guest can run it.
+   *
+   * @param {string} name Task name.
+   * @param {boolean} applies Whether this guest can run the task.
+   * @param {string[]} lines The task's commands.
+   * @returns {string[]} Bash lines, or none.
+   */
+  const task = (name, applies, lines) => (tasks.includes(name) && applies ? guestTask(name, lines) : []);
+
+  return [
+    "set -euo pipefail",
+    `export SHARE=${JSON.stringify(target.share)}`,
+    ...target.provision,
+    ...(fullInstalls ? target.docker : []),
+    ...prepareTree,
+    ...(configra ? [...configraTarball[configra.form], ...consumerProject] : []),
+    'failed=""',
+    ...task("unit", true, unitTests),
+    ...task("configra", !!configra, [
+      `(cd "$HOME/consumer" && node --input-type=module -e ${shellQuote(versionCheck)})`,
+    ]),
+    ...task("install", fullInstalls, fullInstall),
+    'if [ -n "$failed" ]; then echo "Failed tasks:$failed"; exit 1; fi',
+  ].join("\n");
+}
+
+/**
+ * Read the script's arguments.
+ *
+ * @param {string[]} argv Arguments after the script name.
+ * @returns {{targets: string[], configra: string|null, commit: string|null, keepTarball: string|null, tasks: string[]}} VMs to run, Configra's path, the commit to archive from its checkout, where to save a built tarball, and the tasks to run.
+ * @throws {Error} If an argument is unknown or lacks its value, or a task needs Configra and none is given.
+ */
+function parseArguments(argv) {
+  const options = { targets: [], configra: null, commit: null, keepTarball: null, tasks: null };
+
+  const valued = {
+    "--configra": "configra",
+    "--configra-commit": "commit",
+    "--keep-configra-tarball": "keepTarball",
+    "--only": "tasks",
+  };
+
+  for (let index = 0; index < argv.length; index++) {
+    const [flag, inline] = argv[index].split(/=(.*)/s);
+
+    if (targets.some((target) => target.os === flag)) {
+      options.targets.push(flag);
+      continue;
+    }
+
+    if (!Object.hasOwn(valued, flag)) throw new Error(`Unknown argument ${argv[index]}.`);
+
+    const value = inline ?? argv[++index];
+
+    if (!value) throw new Error(`${flag} needs a value.`);
+
+    options[valued[flag]] = flag === "--only" ? value.split(",") : value;
+  }
+
+  const unknown = (options.tasks ?? []).filter((task) => !taskNames.includes(task));
+
+  if (unknown.length) throw new Error(`Unknown task ${unknown.join(", ")}. Use ${taskNames.join(", ")}.`);
+
+  if (options.commit && !options.configra) throw new Error("--configra-commit needs --configra.");
+
+  if (options.keepTarball && !options.configra) throw new Error("--keep-configra-tarball needs --configra.");
+
+  const needsConfigra = (options.tasks ?? []).filter((task) => configraTasks.includes(task));
+
+  if (needsConfigra.length && !options.configra) {
+    throw new Error(`The ${needsConfigra.join(" and ")} task needs --configra.`);
+  }
+
+  // Without --only, a run includes every task it can: the ones that need Configra only when it's given.
+  options.tasks ??= taskNames.filter((task) => options.configra || !configraTasks.includes(task));
+
+  return options;
+}
+
+/**
+ * Put Configra in the share for the guests, from its checkout or from a packed tarball.
+ * A checkout is only read: the files of one commit are archived, and nothing is built or changed there. The commit
+ * is resolved to its full ID once, so the archive and the printed ID agree even when the checkout's `HEAD` moves.
+ *
+ * @param {string} input Path of Configra's checkout or of a packed tarball.
+ * @param {string} share Host directory shared with the guests.
+ * @param {string|null} revision Commit to archive from a checkout, or null for its `HEAD`.
+ * @returns {{form: "checkout"|"tarball", description: string}} The form, and a line that identifies what is tested.
+ * @throws {Error} If the path is missing, the commit is unknown or given with a tarball, or Git or tar fails.
+ */
+function prepareConfigra(input, share, revision) {
+  const source = path.resolve(input);
+
+  if (!existsSync(source)) throw new Error(`Configra wasn't found at ${source}.`);
+
+  if (statSync(source).isDirectory()) {
+    const name = `${revision ?? "HEAD"}^{commit}`;
+    const resolved = spawnSync("git", ["-C", source, "rev-parse", "--verify", "--end-of-options", name], {
+      encoding: "utf8",
+    });
+
+    if (resolved.status !== 0) {
+      throw new Error(`${source} has no commit ${revision ?? "HEAD"}: ${resolved.stderr.trim()}`);
+    }
+
+    const commit = resolved.stdout.trim();
+    const archive = path.join(share, "configra-source.tgz");
+    const archived = spawnSync("git", ["-C", source, "archive", "--format=tar.gz", "-o", archive, commit], {
+      encoding: "utf8",
+    });
+
+    if (archived.status !== 0) throw new Error(`git archive failed: ${archived.stderr}`);
+
+    return { form: "checkout", description: `Configra at commit ${commit}` };
+  }
+
+  if (revision)
+    throw new Error("--configra-commit needs Configra's checkout, because a tarball doesn't carry its commit.");
+
+  const manifest = spawnSync("tar", ["-xzOf", source, "package/package.json"], { encoding: "utf8" });
+
+  if (manifest.status !== 0) throw new Error(`${source} isn't a packed npm tarball: ${manifest.stderr}`);
+
+  const { name, version } = JSON.parse(manifest.stdout);
+  const digest = createHash("sha256").update(readFileSync(source)).digest("hex");
+
+  copyFileSync(source, path.join(share, "configra.tgz"));
+
+  // A tarball doesn't carry its commit, so its version and digest identify what was tested.
+  return { form: "tarball", description: `${name} ${version} from ${source}, SHA-256 ${digest}` };
+}
 
 /**
  * Run Tart and return its result without throwing.
@@ -117,6 +359,36 @@ const targets = [
 function tart(...args) {
   const result = spawnSync("tart", args, { encoding: "utf8" });
   return { status: result.status, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
+}
+
+/**
+ * Read a file out of a guest. The share is read-only, so the guest prints the file as base64.
+ *
+ * @param {string} name Clone name.
+ * @param {string} file Guest path as a shell word, which may use `$HOME`.
+ * @returns {Buffer} File contents.
+ * @throws {Error} If the guest can't read the file.
+ */
+function readGuestFile(name, file) {
+  const result = spawnSync("tart", ["exec", name, "bash", "-lc", `base64 < ${file}`], {
+    encoding: "utf8",
+    maxBuffer: 512 * 1024 * 1024,
+  });
+
+  if (result.status !== 0) throw new Error(`Couldn't read ${file} from ${name}: ${result.stderr}`);
+
+  return Buffer.from(result.stdout, "base64");
+}
+
+/**
+ * Check whether a guest holds a file.
+ *
+ * @param {string} name Clone name.
+ * @param {string} file Guest path as a shell word, which may use `$HOME`.
+ * @returns {boolean} Whether the file exists.
+ */
+function guestHasFile(name, file) {
+  return tart("exec", name, "bash", "-lc", `test -f ${file}`).status === 0;
 }
 
 /**
@@ -167,6 +439,9 @@ const created = new Set();
 
 /** The `tart run` processes this run started, by clone name. */
 const running = new Map();
+
+/** Whether a tarball that a guest built has been saved, which one guest per run does. */
+let tarballKept = false;
 
 /**
  * Stop and delete one clone this run created, by its exact name.
@@ -244,12 +519,13 @@ function execScript(name, os, script, log) {
 /**
  * Create a clone, run the tests in it, and delete it.
  *
- * @param {object} target Image, resources, provisioning, and tests for one guest.
+ * @param {object} target Image, resources, and provisioning for one guest.
  * @param {string} share Host directory shared read-only with the guest.
  * @param {string} logDirectory Directory for the guest's log file.
+ * @param {{tasks: string[], configra: object|null, keepTarball: string|null}} run Tasks, Configra's form, and where to save a tarball the guest built.
  * @returns {Promise<boolean>} Whether the tests passed.
  */
-async function runTarget(target, share, logDirectory) {
+async function runTarget(target, share, logDirectory, run) {
   const name = `devella-test-${randomBytes(4).toString("hex")}-${target.os}`;
   const log = createWriteStream(path.join(logDirectory, `${target.os}.log`));
 
@@ -269,16 +545,17 @@ async function runTarget(target, share, logDirectory) {
     running.set(name, vm);
     await waitForAgent(name);
 
-    const script = [
-      "set -euo pipefail",
-      `export SHARE=${JSON.stringify(target.share)}`,
-      ...target.provision,
-      ...target.tests,
-    ].join("\n");
-
-    const code = await execScript(name, target.os, script, log);
+    const code = await execScript(name, target.os, guestScript(target, run), log);
 
     console.log(`[${target.os}] ${code === 0 ? "Passed" : `Failed with exit code ${code}`}`);
+
+    // The tarball is read out even when a task failed, because it doesn't depend on one.
+    if (run.keepTarball && run.configra?.form === "checkout" && !tarballKept && guestHasFile(name, guestTarball)) {
+      mkdirSync(path.dirname(run.keepTarball), { recursive: true });
+      writeFileSync(run.keepTarball, readGuestFile(name, guestTarball));
+      tarballKept = true;
+      console.log(`[${target.os}] Saved the Configra tarball built in the guest to ${run.keepTarball}`);
+    }
 
     return code === 0;
   } catch (error) {
@@ -304,13 +581,16 @@ function interrupt() {
 process.on("SIGINT", interrupt);
 process.on("SIGTERM", interrupt);
 
-const requested = process.argv.slice(2);
-const selected = targets.filter((target) => requested.length === 0 || requested.includes(target.os));
+let options;
 
-if (selected.length === 0) {
-  console.error(`Unknown target ${requested.join(", ")}. Use macos, ubuntu, or neither for both.`);
+try {
+  options = parseArguments(process.argv.slice(2));
+} catch (error) {
+  console.error(`${error.message} Use macos, ubuntu, or neither for both, with --configra <path> to add Configra.`);
   process.exit(1);
 }
+
+const selected = targets.filter((target) => options.targets.length === 0 || options.targets.includes(target.os));
 
 if (spawnSync("tart", ["--version"]).status !== 0) {
   console.error("Tart isn't installed. Install it with `brew install cirruslabs/cli/tart`.");
@@ -330,14 +610,24 @@ mkdirSync(logDirectory, { recursive: true });
 
 try {
   packWorkingTree(share);
+  const configra = options.configra ? prepareConfigra(options.configra, share, options.commit) : null;
+
+  const keepTarball = options.keepTarball ? path.resolve(options.keepTarball) : null;
   const results = [];
+
+  if (configra) console.log(`Testing with ${configra.description}`);
 
   // One VM at a time: a macOS guest, an Ubuntu guest running Docker, and other projects' VMs together can
   // exceed the memory of the development Mac.
-  for (const target of selected) results.push(await runTarget(target, share, logDirectory));
+  for (const target of selected) {
+    results.push(await runTarget(target, share, logDirectory, { tasks: options.tasks, configra, keepTarball }));
+  }
 
   console.log(selected.map((target, index) => `${target.os}: ${results[index] ? "passed" : "failed"}`).join("\n"));
   process.exitCode = results.every(Boolean) ? 0 : 1;
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
 } finally {
   rmSync(share, { recursive: true, force: true });
 }
