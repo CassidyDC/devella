@@ -19,7 +19,9 @@
  * `DEVELLA_TEST_CONSUMER` names that project for the tests.
  *
  * With Configra, each guest also checks that Devella finds it and reads its version document, and runs the
- * contract test, `scripts/test-contract.js`, which sets up real sites with it.
+ * contract test, `scripts/test-contract.js`, which sets up real sites through Devella's tooling stage. The Ubuntu
+ * VM also runs `scripts/test-install.js` with the tooling stage, once for each scope and again past a failed
+ * Composer or npm install.
  *
  * `--keep-configra-tarball <file>` saves the tarball a guest built from a checkout. `--only <tasks>` narrows a
  * run to some of its tasks, separated by commas: `unit`, `configra`, `contract`, `install`, and `capture`.
@@ -154,6 +156,27 @@ const fullInstall = [
   "npm run test:install -- --force-failure",
 ];
 
+/** The options of each full install with the tooling stage, for a guest that has Configra. */
+const toolingInstallOptions = [
+  "--scope site",
+  "--scope standalone",
+  "--scope child-local",
+  "--scope site --fail composer",
+  "--scope site --fail npm",
+  "--scope standalone --fail composer",
+  "--scope child-local --fail composer",
+];
+
+/** The full installs with the tooling stage. Each one runs, and the failed ones are listed at the end. */
+const toolingInstalls = [
+  'failures=""',
+  ...toolingInstallOptions.flatMap((options) => [
+    `echo "Full install ${options}"`,
+    `node scripts/test-install.js ${options} || failures="$failures [${options}]"`,
+  ]),
+  '[ -z "$failures" ] || { echo "Failed full installs:$failures"; exit 1; }',
+];
+
 const targets = [
   {
     os: "macos",
@@ -257,7 +280,7 @@ function guestScript(target, { tasks, configra, cases }) {
     ]),
     ...task("contract", !!configra, [["node", "scripts/test-contract.js", ...cases.map(shellQuote)].join(" ")]),
     ...task("capture", !!configra && !!target.capture, ["node scripts/capture-fixtures.js"]),
-    ...task("install", fullInstalls, fullInstall),
+    ...task("install", fullInstalls, [...fullInstall, ...(configra ? toolingInstalls : [])]),
     'if [ -n "$failed" ]; then echo "Failed tasks:$failed"; exit 1; fi',
   ].join("\n");
 }
