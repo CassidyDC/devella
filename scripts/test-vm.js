@@ -18,10 +18,12 @@
  * Either way the guest installs the tarball beside the packed Devella in a consumer project, and
  * `DEVELLA_TEST_CONSUMER` names that project for the tests.
  *
- * With Configra, each guest also checks that Devella finds it and reads its version document.
+ * With Configra, each guest also checks that Devella finds it and reads its version document, and runs the
+ * contract test, `scripts/test-contract.js`, which sets up real sites with it.
  *
  * `--keep-configra-tarball <file>` saves the tarball a guest built from a checkout. `--only <tasks>` narrows a
- * run to some of its tasks, separated by commas: `unit`, `configra`, and `install`.
+ * run to some of its tasks, separated by commas: `unit`, `configra`, `contract`, and `install`.
+ * `--cases <names>` narrows the contract test to some of its cases.
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -52,10 +54,10 @@ const nodeVersion = "24.15.0";
 const shareName = "devella";
 
 /** What a guest can run, in this order. `--only` narrows a run to some of them. */
-const taskNames = ["unit", "configra", "install"];
+const taskNames = ["unit", "configra", "contract", "install"];
 
 /** The tasks that need Configra, which a run without `--configra` leaves out. */
-const configraTasks = ["configra"];
+const configraTasks = ["configra", "contract"];
 
 /** The commands every guest runs once Node.js, PHP, Composer, and Git are installed. */
 const prepareTree = [
@@ -210,10 +212,10 @@ const guestTask = (name, lines) => [
  * Build the script one guest runs: provisioning, the working tree, Configra when it's given, and the tasks.
  *
  * @param {object} target Provisioning for one guest.
- * @param {{tasks: string[], configra: {form: "checkout"|"tarball"}|null}} run Tasks this run includes, and how Configra was given, or null without it.
+ * @param {{tasks: string[], configra: {form: "checkout"|"tarball"}|null, cases: string[]}} run Tasks this run includes, how Configra was given, or null without it, and the contract test's cases.
  * @returns {string} Bash script.
  */
-function guestScript(target, { tasks, configra }) {
+function guestScript(target, { tasks, configra, cases }) {
   const fullInstalls = tasks.includes("install") && target.docker !== undefined;
 
   /**
@@ -238,6 +240,7 @@ function guestScript(target, { tasks, configra }) {
     ...task("configra", !!configra, [
       `(cd "$HOME/consumer" && node --input-type=module -e ${shellQuote(versionCheck)})`,
     ]),
+    ...task("contract", !!configra, [["node", "scripts/test-contract.js", ...cases.map(shellQuote)].join(" ")]),
     ...task("install", fullInstalls, fullInstall),
     'if [ -n "$failed" ]; then echo "Failed tasks:$failed"; exit 1; fi',
   ].join("\n");
@@ -247,17 +250,18 @@ function guestScript(target, { tasks, configra }) {
  * Read the script's arguments.
  *
  * @param {string[]} argv Arguments after the script name.
- * @returns {{targets: string[], configra: string|null, commit: string|null, keepTarball: string|null, tasks: string[]}} VMs to run, Configra's path, the commit to archive from its checkout, where to save a built tarball, and the tasks to run.
+ * @returns {{targets: string[], configra: string|null, commit: string|null, keepTarball: string|null, tasks: string[], cases: string[]}} VMs to run, Configra's path, the commit to archive from its checkout, where to save a built tarball, the tasks to run, and the contract test's cases.
  * @throws {Error} If an argument is unknown or lacks its value, or a task needs Configra and none is given.
  */
 function parseArguments(argv) {
-  const options = { targets: [], configra: null, commit: null, keepTarball: null, tasks: null };
+  const options = { targets: [], configra: null, commit: null, keepTarball: null, tasks: null, cases: [] };
 
   const valued = {
     "--configra": "configra",
     "--configra-commit": "commit",
     "--keep-configra-tarball": "keepTarball",
     "--only": "tasks",
+    "--cases": "cases",
   };
 
   for (let index = 0; index < argv.length; index++) {
@@ -274,7 +278,7 @@ function parseArguments(argv) {
 
     if (!value) throw new Error(`${flag} needs a value.`);
 
-    options[valued[flag]] = flag === "--only" ? value.split(",") : value;
+    options[valued[flag]] = ["--only", "--cases"].includes(flag) ? value.split(",") : value;
   }
 
   const unknown = (options.tasks ?? []).filter((task) => !taskNames.includes(task));
@@ -522,7 +526,7 @@ function execScript(name, os, script, log) {
  * @param {object} target Image, resources, and provisioning for one guest.
  * @param {string} share Host directory shared read-only with the guest.
  * @param {string} logDirectory Directory for the guest's log file.
- * @param {{tasks: string[], configra: object|null, keepTarball: string|null}} run Tasks, Configra's form, and where to save a tarball the guest built.
+ * @param {{tasks: string[], configra: object|null, keepTarball: string|null, cases: string[]}} run Tasks, Configra's form, where to save a tarball the guest built, and the contract test's cases.
  * @returns {Promise<boolean>} Whether the tests passed.
  */
 async function runTarget(target, share, logDirectory, run) {
@@ -620,7 +624,14 @@ try {
   // One VM at a time: a macOS guest, an Ubuntu guest running Docker, and other projects' VMs together can
   // exceed the memory of the development Mac.
   for (const target of selected) {
-    results.push(await runTarget(target, share, logDirectory, { tasks: options.tasks, configra, keepTarball }));
+    results.push(
+      await runTarget(target, share, logDirectory, {
+        tasks: options.tasks,
+        configra,
+        keepTarball,
+        cases: options.cases,
+      }),
+    );
   }
 
   console.log(selected.map((target, index) => `${target.os}: ${results[index] ? "passed" : "failed"}`).join("\n"));
