@@ -1,0 +1,434 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unpkg.com/@cassidydc/configra@0.1.0/dist/schemas/config.v1.json",
+  "type": "object",
+  "required": [
+    "version",
+    "project"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The JSON Schema for this file. Configra writes it."
+    },
+    "version": {
+      "type": "number",
+      "const": 1,
+      "description": "The config schema version."
+    },
+    "project": {
+      "enum": [
+        "node",
+        "wordpress-site",
+        "wordpress-plugin",
+        "wordpress-theme"
+      ],
+      "description": "The project preset."
+    },
+    "layout": {
+      "enum": [
+        "single",
+        "nested"
+      ],
+      "description": "How the selected packages are checked: by the root's tooling in the single layout, the default, or each by tooling of its own in the nested layout."
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The selected packages, relative to the project root: a WordPress site's plugin and theme directories or single-file must-use plugins, and in the nested layout the directories that get tooling of their own. An npm workspace that the root package.json registers is listed by its registered name instead of its path."
+    },
+    "overrides": {
+      "type": "object",
+      "patternProperties": {
+        "^.*$": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "enum": [
+                "node",
+                "wordpress-site",
+                "wordpress-plugin",
+                "wordpress-theme"
+              ],
+              "description": "The package's preset. Configra fills it in from what the directory holds."
+            },
+            "languages": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "javascript",
+                  "typescript",
+                  "css",
+                  "php"
+                ]
+              },
+              "description": "Replaces the inherited languages."
+            },
+            "ui": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "react"
+                ]
+              },
+              "description": "Replaces the inherited UI frameworks."
+            },
+            "standards": {
+              "type": "object",
+              "properties": {
+                "javascript": {
+                  "enum": [
+                    "community",
+                    "wordpress"
+                  ]
+                },
+                "typescript": {
+                  "enum": [
+                    "community",
+                    "wordpress"
+                  ]
+                },
+                "css": {
+                  "enum": [
+                    "community",
+                    "wordpress"
+                  ]
+                },
+                "php": {
+                  "enum": [
+                    "community",
+                    "wordpress"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "description": "Merges with the inherited standards by language."
+            },
+            "tools": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "editorconfig",
+                  "gitignore",
+                  "gitattributes",
+                  "prettier",
+                  "markdownlint",
+                  "eslint",
+                  "stylelint",
+                  "php-lint",
+                  "phpcs",
+                  "phpstan",
+                  "lefthook"
+                ]
+              },
+              "description": "Replaces the inherited tools."
+            },
+            "formatting": {
+              "type": "object",
+              "properties": {
+                "indentStyle": {
+                  "enum": [
+                    "space",
+                    "tab"
+                  ]
+                },
+                "indentSize": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16
+                },
+                "lineWidth": {
+                  "type": "integer",
+                  "minimum": 20,
+                  "maximum": 400
+                },
+                "endOfLine": {
+                  "enum": [
+                    "lf",
+                    "crlf"
+                  ]
+                },
+                "quoteStyle": {
+                  "enum": [
+                    "double",
+                    "single"
+                  ]
+                },
+                "semicolons": {
+                  "type": "boolean"
+                },
+                "trailingCommas": {
+                  "enum": [
+                    "all",
+                    "es5",
+                    "none"
+                  ]
+                },
+                "bracketSpacing": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false,
+              "description": "Merges with the inherited formatting settings."
+            },
+            "php": {
+              "type": "object",
+              "properties": {
+                "targetVersion": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d+$",
+                  "description": "The lowest PHP version the code supports."
+                },
+                "phpstanLevel": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10
+                }
+              },
+              "additionalProperties": false
+            },
+            "wordpress": {
+              "type": "object",
+              "properties": {
+                "minimumVersion": {
+                  "type": "string",
+                  "pattern": "^\\d+\\.\\d+(\\.\\d+)?$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "description": "Each package's own settings in the nested layout, keyed by its entry in `packages`. A package inherits everything it leaves out from the nearest selected package that contains it, or from the project. The single layout keeps the entries without applying them."
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "javascript",
+          "typescript",
+          "css",
+          "php"
+        ]
+      },
+      "description": "Selected languages. Replaces the preset's list."
+    },
+    "ui": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "react"
+        ]
+      },
+      "description": "Selected UI frameworks. Replaces the preset's list."
+    },
+    "standards": {
+      "type": "object",
+      "properties": {
+        "javascript": {
+          "enum": [
+            "community",
+            "wordpress"
+          ]
+        },
+        "typescript": {
+          "enum": [
+            "community",
+            "wordpress"
+          ]
+        },
+        "css": {
+          "enum": [
+            "community",
+            "wordpress"
+          ]
+        },
+        "php": {
+          "enum": [
+            "community",
+            "wordpress"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "description": "Coding standard per language. Merges with the preset's standard by language."
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "editorconfig",
+          "gitignore",
+          "gitattributes",
+          "prettier",
+          "markdownlint",
+          "eslint",
+          "stylelint",
+          "php-lint",
+          "phpcs",
+          "phpstan",
+          "lefthook"
+        ]
+      },
+      "description": "Selected tools. Replaces the default list: editorconfig, gitignore, gitattributes, prettier, markdownlint, and lefthook, plus the tools for the selected languages. A tool with nothing to check, such as a PHP tool before a WordPress site selects a plugin or theme, stays here but isn't set up."
+    },
+    "commitMessages": {
+      "enum": [
+        "plain",
+        "conventional",
+        "off"
+      ],
+      "description": "How the commit-msg hook checks subjects. Defaults to plain, or to off without the lefthook tool."
+    },
+    "exclusions": {
+      "type": "object",
+      "properties": {
+        "add": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Extra exclusions: a directory name such as `generated/`, which matches at any depth, a directory path such as `docs/api/`, which is relative to the project root, or a file-name glob such as `*.min.js`."
+        },
+        "remove": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Default exclusions to drop, such as `dist/`."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Changes to the directories and files every check skips."
+    },
+    "repositories": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Nested Git repositories inside the project, relative to its root. Configra adds each one discovery finds, and every check skips them. Add one discovery missed by hand, and remove one by deleting it here."
+    },
+    "formatting": {
+      "type": "object",
+      "properties": {
+        "indentStyle": {
+          "enum": [
+            "space",
+            "tab"
+          ]
+        },
+        "indentSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "lineWidth": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 400
+        },
+        "endOfLine": {
+          "enum": [
+            "lf",
+            "crlf"
+          ]
+        },
+        "quoteStyle": {
+          "enum": [
+            "double",
+            "single"
+          ]
+        },
+        "semicolons": {
+          "type": "boolean"
+        },
+        "trailingCommas": {
+          "enum": [
+            "all",
+            "es5",
+            "none"
+          ]
+        },
+        "bracketSpacing": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Formatting settings shared by EditorConfig and Prettier."
+    },
+    "php": {
+      "type": "object",
+      "properties": {
+        "targetVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+$",
+          "description": "The lowest PHP version the code supports."
+        },
+        "phpstanLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "scanDirectories": {
+          "type": "object",
+          "properties": {
+            "remove": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "Directories PHPStan neither analyses nor scans for symbols, such as `wp-content/plugins/large-plugin`."
+        }
+      },
+      "additionalProperties": false
+    },
+    "wordpress": {
+      "type": "object",
+      "properties": {
+        "minimumVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+(\\.\\d+)?$"
+        },
+        "packages": {
+          "type": "object",
+          "patternProperties": {
+            "^.*$": {
+              "type": "object",
+              "properties": {
+                "textDomain": {
+                  "type": "string"
+                },
+                "prefix": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "description": "The text domain and prefix of each selected plugin or theme, keyed by its entry in `packages`. The plugin or theme at the project root has the key `.`."
+        }
+      },
+      "additionalProperties": false
+    },
+    "decisions": {
+      "type": "object",
+      "patternProperties": {
+        "^.*$": {
+          "type": "string",
+          "const": "retain"
+        }
+      },
+      "description": "Conflicts settled by keeping the existing content, keyed by conflict ID."
+    }
+  },
+  "additionalProperties": false,
+  "title": "Configra selections",
+  "description": "Saved Configra selections in .configra/config.json."
+}

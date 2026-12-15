@@ -1,0 +1,494 @@
+{
+  "version": 1,
+  "configra": "0.1.0",
+  "command": "init",
+  "status": "error",
+  "exitCode": 1,
+  "dryRun": false,
+  "changes": [
+    {
+      "path": ".configra/config.json",
+      "action": "create",
+      "ownership": "selections",
+      "reason": "Saved selections",
+      "details": []
+    },
+    {
+      "path": ".configra/eslint.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "ESLint rules for the wordpress standard",
+      "details": []
+    },
+    {
+      "path": ".configra/markdownlint-cli2.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "markdownlint rules and exclusions",
+      "details": []
+    },
+    {
+      "path": ".configra/prettier.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Prettier options derived from the formatting settings",
+      "details": []
+    },
+    {
+      "path": ".configra/scripts/commit-msg.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Commit-message check for plain subjects",
+      "details": []
+    },
+    {
+      "path": ".configra/state.json",
+      "action": "create",
+      "ownership": "state",
+      "reason": "Ownership state for Configra's files, lines, and fields",
+      "details": []
+    },
+    {
+      "path": ".configra/stylelint.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Stylelint rules for the wordpress standard",
+      "details": []
+    },
+    {
+      "path": ".editorconfig",
+      "action": "create",
+      "ownership": "file",
+      "reason": "EditorConfig settings derived from the formatting settings",
+      "details": []
+    },
+    {
+      "path": ".gitattributes",
+      "action": "create",
+      "ownership": "lines",
+      "reason": "Check out text files with LF line endings on every platform",
+      "details": [
+        {
+          "kind": "add-line",
+          "target": "* text=auto eol=lf"
+        }
+      ]
+    },
+    {
+      "path": ".gitignore",
+      "action": "update",
+      "ownership": "lines",
+      "reason": "Ignore dependencies, tool caches, and personal override files",
+      "details": [
+        {
+          "kind": "add-line",
+          "target": "node_modules/"
+        },
+        {
+          "kind": "add-line",
+          "target": ".configra/tmp/"
+        },
+        {
+          "kind": "add-line",
+          "target": "*.configra-tmp"
+        },
+        {
+          "kind": "add-line",
+          "target": ".cache/"
+        },
+        {
+          "kind": "add-line",
+          "target": "lefthook-local.yml"
+        }
+      ]
+    },
+    {
+      "path": ".markdownlint-cli2.mjs",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project markdownlint-cli2 entry file that loads .configra/markdownlint-cli2.mjs",
+      "details": []
+    },
+    {
+      "path": ".prettierignore",
+      "action": "create",
+      "ownership": "lines",
+      "reason": "Keep excluded directories, minified files, and lockfiles out of formatting",
+      "details": [
+        {
+          "kind": "add-line",
+          "target": "node_modules/"
+        },
+        {
+          "kind": "add-line",
+          "target": "vendor/"
+        },
+        {
+          "kind": "add-line",
+          "target": "build/"
+        },
+        {
+          "kind": "add-line",
+          "target": "dist/"
+        },
+        {
+          "kind": "add-line",
+          "target": ".configra/"
+        },
+        {
+          "kind": "add-line",
+          "target": ".cache/"
+        },
+        {
+          "kind": "add-line",
+          "target": "*.min.js"
+        },
+        {
+          "kind": "add-line",
+          "target": "*.min.css"
+        },
+        {
+          "kind": "add-line",
+          "target": "package-lock.json"
+        },
+        {
+          "kind": "add-line",
+          "target": "composer.lock"
+        },
+        {
+          "kind": "add-line",
+          "target": "lefthook.yml"
+        }
+      ]
+    },
+    {
+      "path": "eslint.config.js",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project ESLint entry file that loads .configra/eslint.mjs",
+      "details": []
+    },
+    {
+      "path": "lefthook-project.yml",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project hook settings that override lefthook.yml",
+      "details": []
+    },
+    {
+      "path": "lefthook.yml",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Git hooks for the selected checks",
+      "details": []
+    },
+    {
+      "path": "package.json",
+      "action": "create",
+      "ownership": "fields",
+      "reason": "Add 9 dependency declarations and 7 scripts",
+      "details": [
+        {
+          "kind": "set-field",
+          "target": "/private",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/type",
+          "value": "module"
+        },
+        {
+          "kind": "set-field",
+          "target": "/engines/node",
+          "value": ">=24.15"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:md",
+          "value": "markdownlint-cli2 \"*.md\""
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:js",
+          "value": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern \"*.{js,mjs,cjs}\""
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:css",
+          "value": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"*.css\""
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint",
+          "value": "npm run lint:md && npm run lint:js && npm run lint:css"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:fix",
+          "value": "markdownlint-cli2 --fix \"*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"*.{js,mjs,cjs}\" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"*.css\""
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/format:check",
+          "value": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\""
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/format",
+          "value": "prettier --write --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\""
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/prettier",
+          "value": "^3.10.1"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/@wordpress~1prettier-config",
+          "value": "^5.2.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/markdownlint-cli2",
+          "value": "^0.24.2"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/eslint",
+          "value": "^10.15.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/@wordpress~1eslint-plugin",
+          "value": "^28.2.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/stylelint",
+          "value": "^17.16.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/@wordpress~1stylelint-config",
+          "value": "^27.2.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/stylelint-scss",
+          "value": "^7.5.0"
+        },
+        {
+          "kind": "set-field",
+          "target": "/devDependencies/lefthook",
+          "value": "^2.2.2"
+        }
+      ]
+    },
+    {
+      "path": "prettier.config.js",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project Prettier entry file that loads .configra/prettier.mjs",
+      "details": []
+    },
+    {
+      "path": "stylelint.config.js",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project Stylelint entry file that loads .configra/stylelint.mjs",
+      "details": []
+    }
+  ],
+  "conflicts": [],
+  "dependencies": {
+    "npm": {
+      "add": {
+        "prettier": "^3.10.1",
+        "@wordpress/prettier-config": "^5.2.0",
+        "markdownlint-cli2": "^0.24.2",
+        "eslint": "^10.15.0",
+        "@wordpress/eslint-plugin": "^28.2.0",
+        "stylelint": "^17.16.0",
+        "@wordpress/stylelint-config": "^27.2.0",
+        "stylelint-scss": "^7.5.0",
+        "lefthook": "^2.2.2"
+      },
+      "remove": []
+    },
+    "composer": {
+      "add": {},
+      "remove": []
+    }
+  },
+  "scripts": [
+    {
+      "name": "lint:md",
+      "command": "markdownlint-cli2 \"*.md\"",
+      "writes": false
+    },
+    {
+      "name": "lint:js",
+      "command": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern \"*.{js,mjs,cjs}\"",
+      "writes": false
+    },
+    {
+      "name": "lint:css",
+      "command": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"*.css\"",
+      "writes": false
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint:md && npm run lint:js && npm run lint:css",
+      "writes": false
+    },
+    {
+      "name": "lint:fix",
+      "command": "markdownlint-cli2 --fix \"*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"*.{js,mjs,cjs}\" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"*.css\"",
+      "writes": true
+    },
+    {
+      "name": "format:check",
+      "command": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\"",
+      "writes": false
+    },
+    {
+      "name": "format",
+      "command": "prettier --write --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\"",
+      "writes": true
+    }
+  ],
+  "hooks": [
+    {
+      "hook": "pre-commit",
+      "name": "prettier",
+      "run": "npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "markdownlint",
+      "run": "npx --no -- markdownlint-cli2 -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "eslint",
+      "run": "npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "stylelint",
+      "run": "npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}"
+    },
+    {
+      "hook": "commit-msg",
+      "name": "commit-message",
+      "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
+    }
+  ],
+  "commands": [
+    {
+      "phase": "install",
+      "manager": "npm",
+      "executable": "npm",
+      "args": [
+        "install",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "cwd": ".",
+      "approved": true
+    },
+    {
+      "phase": "activate-hooks",
+      "executable": "npx",
+      "args": [
+        "--no",
+        "--",
+        "lefthook",
+        "install"
+      ],
+      "cwd": ".",
+      "approved": true
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "SELECTION_TOOL_NOTHING_TO_CHECK",
+      "severity": "warning",
+      "message": "php -l has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run that gives it something to check sets it up."
+    },
+    {
+      "code": "SELECTION_TOOL_NOTHING_TO_CHECK",
+      "severity": "warning",
+      "message": "PHP_CodeSniffer has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run that gives it something to check sets it up."
+    },
+    {
+      "code": "SELECTION_TOOL_NOTHING_TO_CHECK",
+      "severity": "warning",
+      "message": "PHPStan has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run that gives it something to check sets it up."
+    },
+    {
+      "code": "PLAN_LINE_ENDINGS_RENORMALIZE",
+      "severity": "info",
+      "path": ".gitattributes",
+      "message": "Files committed with other line endings show as modified once the .gitattributes rule applies. Run `git add --renormalize .` and commit the result to settle them."
+    },
+    {
+      "code": "INSTALL_FAILED",
+      "severity": "error",
+      "message": "Installing dependencies failed. The generated files are in place. Fix the problem, then run `configra update --install --install-hooks --cwd \"/home/admin/capture-sites/npm-failure\"`."
+    }
+  ],
+  "selections": {
+    "version": 1,
+    "project": "wordpress-site",
+    "packages": [],
+    "languages": [
+      "javascript",
+      "css",
+      "php"
+    ],
+    "ui": [],
+    "standards": {
+      "javascript": "wordpress",
+      "css": "wordpress",
+      "php": "wordpress"
+    },
+    "tools": [
+      "editorconfig",
+      "gitignore",
+      "gitattributes",
+      "prettier",
+      "markdownlint",
+      "eslint",
+      "stylelint",
+      "php-lint",
+      "phpcs",
+      "phpstan",
+      "lefthook"
+    ],
+    "commitMessages": "plain",
+    "php": {
+      "targetVersion": "8.4"
+    }
+  },
+  "phases": [
+    {
+      "phase": "apply",
+      "status": "done",
+      "message": "Wrote 18 files."
+    },
+    {
+      "phase": "install",
+      "manager": "npm",
+      "status": "failed",
+      "message": "`npm install --ignore-scripts --no-audit --no-fund` exited with code 1."
+    },
+    {
+      "phase": "activate-hooks",
+      "status": "skipped",
+      "message": "Skipped because installation failed."
+    }
+  ]
+}

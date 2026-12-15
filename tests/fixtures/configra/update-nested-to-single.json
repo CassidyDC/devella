@@ -1,0 +1,1146 @@
+{
+  "version": 1,
+  "configra": "0.1.0",
+  "command": "update",
+  "status": "changes",
+  "exitCode": 0,
+  "dryRun": false,
+  "changes": [
+    {
+      "path": ".configra/config.json",
+      "action": "update",
+      "ownership": "selections",
+      "reason": "Saved selections",
+      "details": []
+    },
+    {
+      "path": ".configra/eslint.mjs",
+      "action": "update",
+      "ownership": "file",
+      "reason": "ESLint rules for the wordpress standard",
+      "details": []
+    },
+    {
+      "path": ".configra/markdownlint-cli2.mjs",
+      "action": "update",
+      "ownership": "file",
+      "reason": "markdownlint rules and exclusions",
+      "details": []
+    },
+    {
+      "path": ".configra/phpcs.xml",
+      "action": "create",
+      "ownership": "file",
+      "reason": "PHP_CodeSniffer rules for the wordpress standard",
+      "details": []
+    },
+    {
+      "path": ".configra/phpstan-scan.php",
+      "action": "create",
+      "ownership": "file",
+      "reason": "The content directories PHPStan scans for symbols when they exist",
+      "details": []
+    },
+    {
+      "path": ".configra/phpstan.neon",
+      "action": "create",
+      "ownership": "file",
+      "reason": "PHPStan level 5 analysis of the selected paths",
+      "details": []
+    },
+    {
+      "path": ".configra/scripts/php-lint.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Batched PHP syntax check for the selected paths",
+      "details": []
+    },
+    {
+      "path": ".configra/scripts/php-tool.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Runs Composer-installed PHP tools the same way on every platform",
+      "details": []
+    },
+    {
+      "path": ".configra/state.json",
+      "action": "update",
+      "ownership": "state",
+      "reason": "Ownership state for Configra's files, lines, and fields",
+      "details": []
+    },
+    {
+      "path": ".configra/stylelint.mjs",
+      "action": "update",
+      "ownership": "file",
+      "reason": "Stylelint rules for the wordpress standard",
+      "details": []
+    },
+    {
+      "path": ".gitignore",
+      "action": "update",
+      "ownership": "lines",
+      "reason": "Ignore dependencies, tool caches, and personal override files",
+      "details": [
+        {
+          "kind": "add-line",
+          "target": "/phpcs.xml"
+        },
+        {
+          "kind": "add-line",
+          "target": "/phpstan.neon"
+        }
+      ]
+    },
+    {
+      "path": ".prettierignore",
+      "action": "update",
+      "ownership": "lines",
+      "reason": "Keep excluded directories, minified files, and lockfiles out of formatting",
+      "details": [
+        {
+          "kind": "remove-line",
+          "target": "/wp-content/plugins/check-plugin/"
+        },
+        {
+          "kind": "remove-line",
+          "target": "/wp-content/themes/check-theme/"
+        }
+      ]
+    },
+    {
+      "path": "composer.json",
+      "action": "update",
+      "ownership": "fields",
+      "reason": "Update 5 dependency declarations",
+      "details": [
+        {
+          "kind": "set-field",
+          "target": "/require-dev/squizlabs~1php_codesniffer",
+          "value": "^3.13.5"
+        },
+        {
+          "kind": "set-field",
+          "target": "/require-dev/wp-coding-standards~1wpcs",
+          "value": "^3.4.1"
+        },
+        {
+          "kind": "set-field",
+          "target": "/require-dev/dealerdirect~1phpcodesniffer-composer-installer",
+          "value": "^1.2.1"
+        },
+        {
+          "kind": "set-field",
+          "target": "/config/allow-plugins/dealerdirect~1phpcodesniffer-composer-installer",
+          "value": true
+        },
+        {
+          "kind": "set-field",
+          "target": "/require-dev/phpstan~1phpstan",
+          "value": "^2.3.7"
+        },
+        {
+          "kind": "set-field",
+          "target": "/require-dev/szepeviktor~1phpstan-wordpress",
+          "value": "^2.0.4"
+        }
+      ]
+    },
+    {
+      "path": "lefthook.yml",
+      "action": "update",
+      "ownership": "file",
+      "reason": "Git hooks for the selected checks",
+      "details": []
+    },
+    {
+      "path": "package.json",
+      "action": "update",
+      "ownership": "fields",
+      "reason": "Update 11 scripts",
+      "details": [
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:md",
+          "value": "markdownlint-cli2 \"wp-content/plugins/check-plugin/**/*.md\" \"wp-content/themes/check-theme/**/*.md\"",
+          "previous": "markdownlint-cli2 \"*.md\""
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:js",
+          "value": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern \"wp-content/plugins/check-plugin/**/*.{js,mjs,cjs}\" \"wp-content/themes/check-theme/**/*.{js,mjs,cjs}\"",
+          "previous": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern \"*.{js,mjs,cjs}\""
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:css",
+          "value": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"wp-content/plugins/check-plugin/**/*.css\" \"wp-content/themes/check-theme/**/*.css\"",
+          "previous": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"*.css\""
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:php-syntax",
+          "value": "node .configra/scripts/php-lint.mjs"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:phpcs",
+          "value": "node .configra/scripts/php-tool.mjs phpcs"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:phpstan",
+          "value": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint",
+          "value": "npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan",
+          "previous": "npm run lint:local && npm --prefix wp-content/plugins/check-plugin run lint && npm --prefix wp-content/themes/check-theme run lint"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/lint:fix",
+          "value": "markdownlint-cli2 --fix \"wp-content/plugins/check-plugin/**/*.md\" \"wp-content/themes/check-theme/**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"wp-content/plugins/check-plugin/**/*.{js,mjs,cjs}\" \"wp-content/themes/check-theme/**/*.{js,mjs,cjs}\" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"wp-content/plugins/check-plugin/**/*.css\" \"wp-content/themes/check-theme/**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf",
+          "previous": "markdownlint-cli2 --fix \"*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"*.{js,mjs,cjs}\" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"*.css\" && npm --prefix wp-content/plugins/check-plugin run lint:fix && npm --prefix wp-content/themes/check-theme run lint:fix"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/format:check",
+          "value": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" \"wp-content/plugins/check-plugin/**/*\" \"wp-content/themes/check-theme/**/*\"",
+          "previous": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" && npm --prefix wp-content/plugins/check-plugin run format:check && npm --prefix wp-content/themes/check-theme run format:check"
+        },
+        {
+          "kind": "set-field",
+          "target": "/scripts/format",
+          "value": "prettier --write --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" \"wp-content/plugins/check-plugin/**/*\" \"wp-content/themes/check-theme/**/*\"",
+          "previous": "prettier --write --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" && npm --prefix wp-content/plugins/check-plugin run format && npm --prefix wp-content/themes/check-theme run format"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint:local",
+          "previous": "npm run lint:md && npm run lint:js && npm run lint:css"
+        }
+      ]
+    },
+    {
+      "path": "phpcs.xml.dist",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project PHP_CodeSniffer entry file that references .configra/phpcs.xml",
+      "details": []
+    },
+    {
+      "path": "phpstan.neon.dist",
+      "action": "create",
+      "ownership": "entry",
+      "reason": "Project PHPStan entry file that includes .configra/phpstan.neon",
+      "details": []
+    },
+    {
+      "path": "wp-content/plugins/check-plugin/.configra/eslint.mjs",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/plugins/check-plugin/.configra/markdownlint-cli2.mjs",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/plugins/check-plugin/.configra/phpcs.xml",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/plugins/check-plugin/.configra/phpstan-scan.php",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/plugins/check-plugin/.configra/phpstan.neon",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/plugins/check-plugin/.configra/prettier.mjs",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/plugins/check-plugin/.configra/scripts/php-lint.mjs",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/plugins/check-plugin/.configra/scripts/php-tool.mjs",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/plugins/check-plugin/.configra/stylelint.mjs",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/plugins/check-plugin/.editorconfig",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/plugins/check-plugin/.gitignore",
+      "action": "delete",
+      "ownership": "lines",
+      "reason": "Remove Configra's lines",
+      "details": [
+        {
+          "kind": "remove-line",
+          "target": "node_modules/"
+        },
+        {
+          "kind": "remove-line",
+          "target": ".configra/tmp/"
+        },
+        {
+          "kind": "remove-line",
+          "target": "*.configra-tmp"
+        },
+        {
+          "kind": "remove-line",
+          "target": ".cache/"
+        },
+        {
+          "kind": "remove-line",
+          "target": "/vendor/"
+        },
+        {
+          "kind": "remove-line",
+          "target": "/phpcs.xml"
+        },
+        {
+          "kind": "remove-line",
+          "target": "/phpstan.neon"
+        }
+      ]
+    },
+    {
+      "path": "wp-content/plugins/check-plugin/.prettierignore",
+      "action": "delete",
+      "ownership": "lines",
+      "reason": "Remove Configra's lines",
+      "details": [
+        {
+          "kind": "remove-line",
+          "target": "node_modules/"
+        },
+        {
+          "kind": "remove-line",
+          "target": "vendor/"
+        },
+        {
+          "kind": "remove-line",
+          "target": "build/"
+        },
+        {
+          "kind": "remove-line",
+          "target": "dist/"
+        },
+        {
+          "kind": "remove-line",
+          "target": ".configra/"
+        },
+        {
+          "kind": "remove-line",
+          "target": ".cache/"
+        },
+        {
+          "kind": "remove-line",
+          "target": "*.min.js"
+        },
+        {
+          "kind": "remove-line",
+          "target": "*.min.css"
+        },
+        {
+          "kind": "remove-line",
+          "target": "package-lock.json"
+        },
+        {
+          "kind": "remove-line",
+          "target": "composer.lock"
+        }
+      ]
+    },
+    {
+      "path": "wp-content/plugins/check-plugin/composer.json",
+      "action": "update",
+      "ownership": "fields",
+      "reason": "Update 5 dependency declarations",
+      "details": [
+        {
+          "kind": "remove-field",
+          "target": "/config/allow-plugins/dealerdirect~1phpcodesniffer-composer-installer",
+          "previous": true
+        },
+        {
+          "kind": "remove-field",
+          "target": "/require-dev/dealerdirect~1phpcodesniffer-composer-installer",
+          "previous": "^1.2.1"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/require-dev/phpstan~1phpstan",
+          "previous": "^2.3.7"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/require-dev/squizlabs~1php_codesniffer",
+          "previous": "^3.13.5"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/require-dev/szepeviktor~1phpstan-wordpress",
+          "previous": "^2.0.4"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/require-dev/wp-coding-standards~1wpcs",
+          "previous": "^3.4.1"
+        }
+      ]
+    },
+    {
+      "path": "wp-content/plugins/check-plugin/package.json",
+      "action": "update",
+      "ownership": "fields",
+      "reason": "Update 8 dependency declarations and 10 scripts",
+      "details": [
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/@wordpress~1eslint-plugin",
+          "previous": "^28.2.0"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/@wordpress~1prettier-config",
+          "previous": "^5.2.0"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/@wordpress~1stylelint-config",
+          "previous": "^27.2.0"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/eslint",
+          "previous": "^10.15.0"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/markdownlint-cli2",
+          "previous": "^0.24.2"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/prettier",
+          "previous": "^3.10.1"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/stylelint",
+          "previous": "^17.16.0"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/stylelint-scss",
+          "previous": "^7.5.0"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/format",
+          "previous": "prettier --write --no-error-on-unmatched-pattern ."
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/format:check",
+          "previous": "prettier --check --no-error-on-unmatched-pattern ."
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint",
+          "previous": "npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint:css",
+          "previous": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"**/*.css\""
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint:fix",
+          "previous": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint:js",
+          "previous": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern ."
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint:md",
+          "previous": "markdownlint-cli2 \"**/*.md\""
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint:php-syntax",
+          "previous": "node .configra/scripts/php-lint.mjs"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint:phpcs",
+          "previous": "node .configra/scripts/php-tool.mjs phpcs"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint:phpstan",
+          "previous": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress"
+        }
+      ]
+    },
+    {
+      "path": "wp-content/themes/check-theme/.configra/eslint.mjs",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/themes/check-theme/.configra/markdownlint-cli2.mjs",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/themes/check-theme/.configra/phpcs.xml",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/themes/check-theme/.configra/phpstan-scan.php",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/themes/check-theme/.configra/phpstan.neon",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/themes/check-theme/.configra/prettier.mjs",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/themes/check-theme/.configra/scripts/php-lint.mjs",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/themes/check-theme/.configra/scripts/php-tool.mjs",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/themes/check-theme/.configra/stylelint.mjs",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/themes/check-theme/.editorconfig",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/themes/check-theme/.gitignore",
+      "action": "delete",
+      "ownership": "lines",
+      "reason": "Remove Configra's lines",
+      "details": [
+        {
+          "kind": "remove-line",
+          "target": "node_modules/"
+        },
+        {
+          "kind": "remove-line",
+          "target": ".configra/tmp/"
+        },
+        {
+          "kind": "remove-line",
+          "target": "*.configra-tmp"
+        },
+        {
+          "kind": "remove-line",
+          "target": ".cache/"
+        },
+        {
+          "kind": "remove-line",
+          "target": "/vendor/"
+        },
+        {
+          "kind": "remove-line",
+          "target": "/phpcs.xml"
+        },
+        {
+          "kind": "remove-line",
+          "target": "/phpstan.neon"
+        }
+      ]
+    },
+    {
+      "path": "wp-content/themes/check-theme/.prettierignore",
+      "action": "delete",
+      "ownership": "lines",
+      "reason": "Remove Configra's lines",
+      "details": [
+        {
+          "kind": "remove-line",
+          "target": "node_modules/"
+        },
+        {
+          "kind": "remove-line",
+          "target": "vendor/"
+        },
+        {
+          "kind": "remove-line",
+          "target": "build/"
+        },
+        {
+          "kind": "remove-line",
+          "target": "dist/"
+        },
+        {
+          "kind": "remove-line",
+          "target": ".configra/"
+        },
+        {
+          "kind": "remove-line",
+          "target": ".cache/"
+        },
+        {
+          "kind": "remove-line",
+          "target": "*.min.js"
+        },
+        {
+          "kind": "remove-line",
+          "target": "*.min.css"
+        },
+        {
+          "kind": "remove-line",
+          "target": "package-lock.json"
+        },
+        {
+          "kind": "remove-line",
+          "target": "composer.lock"
+        }
+      ]
+    },
+    {
+      "path": "wp-content/themes/check-theme/composer.json",
+      "action": "update",
+      "ownership": "fields",
+      "reason": "Update 5 dependency declarations",
+      "details": [
+        {
+          "kind": "remove-field",
+          "target": "/config/allow-plugins/dealerdirect~1phpcodesniffer-composer-installer",
+          "previous": true
+        },
+        {
+          "kind": "remove-field",
+          "target": "/require-dev/dealerdirect~1phpcodesniffer-composer-installer",
+          "previous": "^1.2.1"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/require-dev/phpstan~1phpstan",
+          "previous": "^2.3.7"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/require-dev/squizlabs~1php_codesniffer",
+          "previous": "^3.13.5"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/require-dev/szepeviktor~1phpstan-wordpress",
+          "previous": "^2.0.4"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/require-dev/wp-coding-standards~1wpcs",
+          "previous": "^3.4.1"
+        }
+      ]
+    },
+    {
+      "path": "wp-content/themes/check-theme/package.json",
+      "action": "update",
+      "ownership": "fields",
+      "reason": "Update 8 dependency declarations and 10 scripts",
+      "details": [
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/@wordpress~1eslint-plugin",
+          "previous": "^28.2.0"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/@wordpress~1prettier-config",
+          "previous": "^5.2.0"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/@wordpress~1stylelint-config",
+          "previous": "^27.2.0"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/eslint",
+          "previous": "^10.15.0"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/markdownlint-cli2",
+          "previous": "^0.24.2"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/prettier",
+          "previous": "^3.10.1"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/stylelint",
+          "previous": "^17.16.0"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/devDependencies/stylelint-scss",
+          "previous": "^7.5.0"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/format",
+          "previous": "prettier --write --no-error-on-unmatched-pattern ."
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/format:check",
+          "previous": "prettier --check --no-error-on-unmatched-pattern ."
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint",
+          "previous": "npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint:css",
+          "previous": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"**/*.css\""
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint:fix",
+          "previous": "markdownlint-cli2 --fix \"**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix . && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint:js",
+          "previous": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern ."
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint:md",
+          "previous": "markdownlint-cli2 \"**/*.md\""
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint:php-syntax",
+          "previous": "node .configra/scripts/php-lint.mjs"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint:phpcs",
+          "previous": "node .configra/scripts/php-tool.mjs phpcs"
+        },
+        {
+          "kind": "remove-field",
+          "target": "/scripts/lint:phpstan",
+          "previous": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress"
+        }
+      ]
+    }
+  ],
+  "conflicts": [],
+  "dependencies": {
+    "npm": {
+      "add": {},
+      "remove": []
+    },
+    "composer": {
+      "add": {
+        "squizlabs/php_codesniffer": "^3.13.5",
+        "wp-coding-standards/wpcs": "^3.4.1",
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.2.1",
+        "phpstan/phpstan": "^2.3.7",
+        "szepeviktor/phpstan-wordpress": "^2.0.4"
+      },
+      "remove": []
+    }
+  },
+  "scripts": [
+    {
+      "name": "lint:md",
+      "command": "markdownlint-cli2 \"wp-content/plugins/check-plugin/**/*.md\" \"wp-content/themes/check-theme/**/*.md\"",
+      "writes": false
+    },
+    {
+      "name": "lint:js",
+      "command": "eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern \"wp-content/plugins/check-plugin/**/*.{js,mjs,cjs}\" \"wp-content/themes/check-theme/**/*.{js,mjs,cjs}\"",
+      "writes": false
+    },
+    {
+      "name": "lint:css",
+      "command": "stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore \"wp-content/plugins/check-plugin/**/*.css\" \"wp-content/themes/check-theme/**/*.css\"",
+      "writes": false
+    },
+    {
+      "name": "lint:php-syntax",
+      "command": "node .configra/scripts/php-lint.mjs",
+      "writes": false
+    },
+    {
+      "name": "lint:phpcs",
+      "command": "node .configra/scripts/php-tool.mjs phpcs",
+      "writes": false
+    },
+    {
+      "name": "lint:phpstan",
+      "command": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress",
+      "writes": false
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint:md && npm run lint:js && npm run lint:css && npm run lint:php-syntax && npm run lint:phpcs && npm run lint:phpstan",
+      "writes": false
+    },
+    {
+      "name": "lint:fix",
+      "command": "markdownlint-cli2 --fix \"wp-content/plugins/check-plugin/**/*.md\" \"wp-content/themes/check-theme/**/*.md\" && eslint --cache --cache-location .cache/eslint/ --no-error-on-unmatched-pattern --fix \"wp-content/plugins/check-plugin/**/*.{js,mjs,cjs}\" \"wp-content/themes/check-theme/**/*.{js,mjs,cjs}\" && stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore --fix \"wp-content/plugins/check-plugin/**/*.css\" \"wp-content/themes/check-theme/**/*.css\" && node .configra/scripts/php-tool.mjs phpcbf",
+      "writes": true
+    },
+    {
+      "name": "format:check",
+      "command": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" \"wp-content/plugins/check-plugin/**/*\" \"wp-content/themes/check-theme/**/*\"",
+      "writes": false
+    },
+    {
+      "name": "format",
+      "command": "prettier --write --ignore-unknown --no-error-on-unmatched-pattern \"*.{js,mjs,cjs,ts,mts,cts,json,md,yml,yaml}\" \"wp-content/plugins/check-plugin/**/*\" \"wp-content/themes/check-theme/**/*\"",
+      "writes": true
+    }
+  ],
+  "hooks": [
+    {
+      "hook": "pre-commit",
+      "name": "prettier",
+      "run": "npx --no -- prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "markdownlint",
+      "run": "npx --no -- markdownlint-cli2 -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "eslint",
+      "run": "npx --no -- eslint --cache --cache-location .cache/eslint/ --no-warn-ignored -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "stylelint",
+      "run": "npx --no -- stylelint --allow-empty-input --ignore-path .gitignore --ignore-path .stylelintignore -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "php-lint",
+      "run": "node .configra/scripts/php-lint.mjs -- {staged_files}"
+    },
+    {
+      "hook": "pre-commit",
+      "name": "phpcs",
+      "run": "node .configra/scripts/php-tool.mjs phpcs -- {staged_files}"
+    },
+    {
+      "hook": "pre-push",
+      "name": "phpstan",
+      "run": "node .configra/scripts/php-tool.mjs phpstan analyse --memory-limit=1G --no-progress"
+    },
+    {
+      "hook": "commit-msg",
+      "name": "commit-message",
+      "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
+    }
+  ],
+  "commands": [
+    {
+      "phase": "install",
+      "manager": "npm",
+      "executable": "npm",
+      "args": [
+        "install",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "cwd": ".",
+      "approved": true
+    },
+    {
+      "phase": "install",
+      "manager": "composer",
+      "executable": "composer",
+      "args": [
+        "update",
+        "dealerdirect/phpcodesniffer-composer-installer",
+        "phpstan/phpstan",
+        "squizlabs/php_codesniffer",
+        "szepeviktor/phpstan-wordpress",
+        "wp-coding-standards/wpcs",
+        "--with-dependencies",
+        "--minimal-changes",
+        "--no-scripts",
+        "--no-interaction",
+        "--no-progress"
+      ],
+      "cwd": ".",
+      "approved": true
+    },
+    {
+      "phase": "activate-hooks",
+      "executable": "npx",
+      "args": [
+        "--no",
+        "--",
+        "lefthook",
+        "install"
+      ],
+      "cwd": ".",
+      "approved": true
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "PLAN_PACKAGE_TOOLING_REMOVED",
+      "severity": "warning",
+      "path": "wp-content/plugins/check-plugin",
+      "message": "wp-content/plugins/check-plugin no longer has its own tooling. The project's tooling now checks it with the project's settings. Configra leaves the files it doesn't own there. Delete its entry files, which load files this run removes, and the package.json, composer.json, lockfiles, node_modules/, and vendor/ that nothing else needs."
+    },
+    {
+      "code": "PLAN_PACKAGE_TOOLING_REMOVED",
+      "severity": "warning",
+      "path": "wp-content/themes/check-theme",
+      "message": "wp-content/themes/check-theme no longer has its own tooling. The project's tooling now checks it with the project's settings. Configra leaves the files it doesn't own there. Delete its entry files, which load files this run removes, and the package.json, composer.json, lockfiles, node_modules/, and vendor/ that nothing else needs."
+    },
+    {
+      "code": "ENTRY_ORPHANED",
+      "severity": "warning",
+      "path": "wp-content/plugins/check-plugin/.markdownlint-cli2.mjs",
+      "message": "wp-content/plugins/check-plugin/.markdownlint-cli2.mjs belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import."
+    },
+    {
+      "code": "ENTRY_ORPHANED",
+      "severity": "warning",
+      "path": "wp-content/plugins/check-plugin/eslint.config.js",
+      "message": "wp-content/plugins/check-plugin/eslint.config.js belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import."
+    },
+    {
+      "code": "ENTRY_ORPHANED",
+      "severity": "warning",
+      "path": "wp-content/plugins/check-plugin/phpcs.xml.dist",
+      "message": "wp-content/plugins/check-plugin/phpcs.xml.dist belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import."
+    },
+    {
+      "code": "ENTRY_ORPHANED",
+      "severity": "warning",
+      "path": "wp-content/plugins/check-plugin/phpstan.neon.dist",
+      "message": "wp-content/plugins/check-plugin/phpstan.neon.dist belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import."
+    },
+    {
+      "code": "ENTRY_ORPHANED",
+      "severity": "warning",
+      "path": "wp-content/plugins/check-plugin/prettier.config.js",
+      "message": "wp-content/plugins/check-plugin/prettier.config.js belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import."
+    },
+    {
+      "code": "ENTRY_ORPHANED",
+      "severity": "warning",
+      "path": "wp-content/plugins/check-plugin/stylelint.config.js",
+      "message": "wp-content/plugins/check-plugin/stylelint.config.js belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import."
+    },
+    {
+      "code": "ENTRY_ORPHANED",
+      "severity": "warning",
+      "path": "wp-content/themes/check-theme/.markdownlint-cli2.mjs",
+      "message": "wp-content/themes/check-theme/.markdownlint-cli2.mjs belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import."
+    },
+    {
+      "code": "ENTRY_ORPHANED",
+      "severity": "warning",
+      "path": "wp-content/themes/check-theme/eslint.config.js",
+      "message": "wp-content/themes/check-theme/eslint.config.js belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import."
+    },
+    {
+      "code": "ENTRY_ORPHANED",
+      "severity": "warning",
+      "path": "wp-content/themes/check-theme/phpcs.xml.dist",
+      "message": "wp-content/themes/check-theme/phpcs.xml.dist belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import."
+    },
+    {
+      "code": "ENTRY_ORPHANED",
+      "severity": "warning",
+      "path": "wp-content/themes/check-theme/phpstan.neon.dist",
+      "message": "wp-content/themes/check-theme/phpstan.neon.dist belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import."
+    },
+    {
+      "code": "ENTRY_ORPHANED",
+      "severity": "warning",
+      "path": "wp-content/themes/check-theme/prettier.config.js",
+      "message": "wp-content/themes/check-theme/prettier.config.js belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import."
+    },
+    {
+      "code": "ENTRY_ORPHANED",
+      "severity": "warning",
+      "path": "wp-content/themes/check-theme/stylelint.config.js",
+      "message": "wp-content/themes/check-theme/stylelint.config.js belongs to the project, so Configra leaves it. It loads a Configra file that's being removed, so delete it or remove the import."
+    }
+  ],
+  "selections": {
+    "version": 1,
+    "project": "wordpress-site",
+    "packages": [
+      "wp-content/plugins/check-plugin",
+      "wp-content/themes/check-theme"
+    ],
+    "overrides": {
+      "wp-content/plugins/check-plugin": {
+        "project": "wordpress-plugin"
+      },
+      "wp-content/themes/check-theme": {
+        "project": "wordpress-theme"
+      }
+    },
+    "languages": [
+      "javascript",
+      "css",
+      "php"
+    ],
+    "ui": [],
+    "standards": {
+      "javascript": "wordpress",
+      "css": "wordpress",
+      "php": "wordpress"
+    },
+    "tools": [
+      "editorconfig",
+      "gitignore",
+      "gitattributes",
+      "prettier",
+      "markdownlint",
+      "eslint",
+      "stylelint",
+      "php-lint",
+      "phpcs",
+      "phpstan",
+      "lefthook"
+    ],
+    "commitMessages": "plain",
+    "php": {
+      "targetVersion": "8.4"
+    },
+    "wordpress": {
+      "minimumVersion": "7.2",
+      "packages": {
+        "wp-content/plugins/check-plugin": {
+          "textDomain": "check-plugin",
+          "prefix": "check_plugin_"
+        },
+        "wp-content/themes/check-theme": {
+          "textDomain": "check-theme",
+          "prefix": "CassidyDC\\CheckTheme"
+        }
+      }
+    }
+  },
+  "phases": [
+    {
+      "phase": "apply",
+      "status": "done",
+      "message": "Wrote 45 files."
+    },
+    {
+      "phase": "install",
+      "manager": "npm",
+      "status": "done",
+      "message": "Ran `npm install --ignore-scripts --no-audit --no-fund`."
+    },
+    {
+      "phase": "install",
+      "manager": "composer",
+      "status": "done",
+      "message": "Ran `composer update dealerdirect/phpcodesniffer-composer-installer phpstan/phpstan squizlabs/php_codesniffer szepeviktor/phpstan-wordpress wp-coding-standards/wpcs --with-dependencies --minimal-changes --no-scripts --no-interaction --no-progress`."
+    },
+    {
+      "phase": "activate-hooks",
+      "status": "done",
+      "message": "Ran `npx --no -- lefthook install`."
+    }
+  ]
+}
