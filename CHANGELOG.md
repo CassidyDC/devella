@@ -12,7 +12,7 @@
 - Added a user facing summary of the refactor changes in `docs/changes.md`.
 - Added automated CLI and configuration regression tests with Node's built-in test runner.
 - Added isolated npm package verification and CI checks on Node 24.15.0 and the latest Node release.
-- Added `npm run test:install`, a full install with Docker and DDEV in a throwaway project that is always removed, and `npm run test:vm`, which runs the package and install tests in fresh macOS and Ubuntu Tart VMs.
+- Added `npm run test:install`, a full install with Docker and DDEV in a throwaway project that is always removed, and `npm run test:vm`, which runs the package and install tests in fresh macOS and Ubuntu Tart VMs. With `--configra <path>`, it also tests the tooling stage against that Configra: every scope, conflicts, failed installs, and moves between scopes, plus full installs with tooling in the Ubuntu VM.
 
 ### Changed
 

@@ -4,10 +4,10 @@
  *
  * The site comes from Devella's own stages, loaded from the installed package: the saved configuration, the
  * project files, Composer with WordPress core, the starters, and the Git repository with its `.gitignore`. The
- * DDEV and WordPress stages need Docker, so a stub stands in for the `wp-config.php` that WP-CLI creates.
+ * DDEV and WordPress stages need Docker, so a stub stands in for the `wp-config.php` that DDEV creates.
  */
 
-import { writeFile } from "node:fs/promises";
+import { access, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { loadDevella } from "./guest.js";
 
@@ -19,6 +19,30 @@ export const quietReporter = Object.freeze({
   warn: (message) => console.log(`  Warning: ${message}`),
   error: (message) => console.error(`  Error: ${message}`),
 });
+
+/**
+ * Build a reporter that keeps the warnings and errors it shows, for a check of what a stage told the user.
+ *
+ * @returns {object} A reporter with the messages it received under `warnings` and `errors`.
+ */
+export function recordingReporter() {
+  const warnings = [];
+  const errors = [];
+
+  return {
+    ...quietReporter,
+    warnings,
+    errors,
+    warn(message) {
+      warnings.push(message);
+      quietReporter.warn(message);
+    },
+    error(message) {
+      errors.push(message);
+      quietReporter.error(message);
+    },
+  };
+}
 
 /**
  * Build the wizard answers for one custom directory.
@@ -77,38 +101,55 @@ export function siteAnswers({ theme = null, plugin = null, tooling } = {}) {
 
 /**
  * Run Devella's stages up to the Git stage in a directory, as `devella install` does before DDEV starts.
+ * A second call on the same directory is a rerun: like the wizard, it keeps the record of applied tooling.
  *
- * @param {string} rootDir Existing empty directory for the site.
+ * With tooling answers, the settings are read as they are when Configra is found, and the context carries the
+ * installed Configra, so the tooling stage can follow.
+ *
+ * @param {string} rootDir Existing directory for the site, empty before the first call.
  * @param {object} answers Wizard answers from `siteAnswers`.
- * @param {{environment?: object, reporter?: object}} [options={}] The wizard's environment and a reporter.
+ * @param {{reporter?: object}} [options={}] A reporter.
  * @returns {Promise<{rootDir: string, settings: object, context: object}>} Normalized settings and the install context after the Git stage.
  */
-export async function prepareSite(rootDir, answers, { environment, reporter = quietReporter } = {}) {
-  const [{ normalizeSettings }, { saveConfig }, { runCommand }, files, composer, starters, git] = await Promise.all(
-    [
-      "src/config/normalize.js",
-      "src/config/store.js",
-      "src/system/process.js",
-      "src/install/filesystem.js",
-      "src/install/integrations/composer.js",
-      "src/install/starters.js",
-      "src/install/git.js",
-    ].map(loadDevella),
-  );
+export async function prepareSite(rootDir, answers, { reporter = quietReporter } = {}) {
+  const [{ normalizeSettings }, store, { runCommand }, files, composer, starters, git, { findConfigra }] =
+    await Promise.all(
+      [
+        "src/config/normalize.js",
+        "src/config/store.js",
+        "src/system/process.js",
+        "src/install/filesystem.js",
+        "src/install/integrations/composer.js",
+        "src/install/starters.js",
+        "src/install/git.js",
+        "src/install/integrations/configra.js",
+      ].map(loadDevella),
+    );
 
-  const settings = normalizeSettings(answers, rootDir, environment);
-  const context = { rootDir, settings, runCommand, reporter };
+  const configra = answers.tooling ? findConfigra() : null;
+  const environment = { git: { root: await git.findGitRoot(rootDir) }, configra: !!configra };
+  const applied = await store.readAppliedTooling(rootDir);
+  const saved = Object.keys(applied).length ? { ...answers, tooling: { ...answers.tooling, applied } } : answers;
+  const settings = normalizeSettings(saved, rootDir, environment);
+  const context = { rootDir, settings, runCommand, reporter, configra };
 
-  await saveConfig(rootDir, answers);
+  await store.saveConfig(rootDir, saved);
   await files.prepareFilesystem(context);
   await composer.prepareComposer(context);
   context.starters = await starters.prepareStarters(context);
   context.git = await git.setupGit(context);
 
+  const stub = path.join(rootDir, "wp-config.php");
+
   // WP-CLI creates the real file in the WordPress stage. Configra reads it only to recognize a site.
-  await writeFile(path.join(rootDir, "wp-config.php"), "<?php\n// Stands in for the file WP-CLI creates.\n", {
-    flag: "wx",
-  });
+  if (
+    !(await access(stub).then(
+      () => true,
+      () => false,
+    ))
+  ) {
+    await writeFile(stub, "<?php\n// #ddev-generated: stands in for the file DDEV creates.\n");
+  }
 
   return { rootDir, settings, context };
 }
