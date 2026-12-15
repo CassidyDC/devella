@@ -10,7 +10,7 @@
 ## Commands and where they run
 
 - On the development Mac, run only the checks that install nothing: `npm test`, `npm run check`, `npm run lint:docs`, and `npm run lint:scripts`.
-- `npm run test:vm` runs everything that installs packages in fresh macOS and Ubuntu Tart VMs and deletes them afterwards: the unit tests on Node 24.15.0 and `npm run test:package` in both, and `npm run test:install` with Docker and DDEV in the Ubuntu VM. Pass `macos` or `ubuntu` to run one VM.
+- `npm run test:vm` runs everything that installs packages in fresh macOS and Ubuntu Tart VMs and deletes them afterwards: the unit tests on Node 24.15.0 and `npm run test:package` in both, and `npm run test:install` with Docker and DDEV in the Ubuntu VM. Pass `macos` or `ubuntu` to run one VM. Add `--configra <path>`, with Configra's checkout or a packed Configra tarball, to install Configra beside the packed Devella in each VM and run the tests that need it, and `--configra-commit <commit>` to test a commit of the checkout other than its `HEAD`.
 - `npm run test:install` runs `devella install` end to end in a throwaway directory with a randomly named DDEV project, and removes both even when it fails. Add `-- --force-failure` to check that cleanup.
 - Install tests never run on the Mac, with one exception the owner approved: `npm run test:install` on the Mac's own Docker, as part of the checks before every push.
 
