@@ -4,7 +4,7 @@
  */
 
 import { createRequire } from "node:module";
-import { createSettingsSchema, isFieldActive } from "../config/settings.js";
+import { createSettingsSchema, isFieldActive, resolveField } from "../config/settings.js";
 import { validateExecInstaller, validateField } from "../config/validation.js";
 import { configFilename, parseConfig, readConfigText, unsavedKeys } from "../config/store.js";
 
@@ -129,9 +129,11 @@ export async function collectSettings(rootDir, existing, { prompt, reporter, env
   for (const [section, fields] of Object.entries(schema)) {
     let headingShown = false;
 
-    for (const [name, field] of Object.entries(fields)) {
-      if (!isFieldActive(field, active)) continue;
+    for (const [name, definition] of Object.entries(fields)) {
+      if (!isFieldActive(definition, active)) continue;
 
+      // Choices that depend on earlier answers are settled here, for the prompt and for validation.
+      const field = resolveField(definition, active);
       const saved = settings[section][name];
 
       if (Object.hasOwn(settings[section], name) && validateField(field, saved) === true) {

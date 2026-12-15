@@ -11,6 +11,7 @@ import { assertProjectPath } from "../../system/paths.js";
 import { CommandError } from "../../system/process.js";
 import { readOptionalFile } from "../filesystem.js";
 import { renderComposer } from "../templates/composer.js";
+import { selectionsPath } from "./configra.js";
 
 /** Composer's exit code when `composer.lock` is out of date with `composer.json`. */
 const outdatedLockExitCode = 4;
@@ -68,7 +69,7 @@ export function readComposer(text) {
 async function toolingRepairsLock({ rootDir, settings, configra }) {
   if (!settings.tooling.enabled || !configra) return false;
 
-  if ((await readOptionalFile(await assertProjectPath(rootDir, ".configra/config.json"))) === null) return false;
+  if ((await readOptionalFile(await assertProjectPath(rootDir, selectionsPath))) === null) return false;
 
   try {
     return (await stat(path.join(rootDir, settings.wordpress.coreDir, "wp-includes"))).isDirectory();

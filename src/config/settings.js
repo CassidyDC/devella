@@ -59,8 +59,43 @@ const select = (message, choices) => ({ type: "select", message, choices, initia
 /** Environment used when the installer supplies none: no Git repository and no Configra. */
 export const defaultEnvironment = Object.freeze({ git: Object.freeze({ root: null }), configra: false });
 
-/** Tooling scopes the installer can set up. The standalone and child-local scopes join them with the tooling stage. */
-export const toolingScopes = ["Site"];
+/** The tooling scope that every project can use: the site's root tooling checks its custom theme and plugin. */
+export const siteScope = "Site";
+
+/** The standalone tooling scopes, with the custom directories each one makes a project of its own. */
+const standaloneScopes = Object.freeze({
+  "Standalone theme": Object.freeze(["theme"]),
+  "Standalone plugin": Object.freeze(["plugin"]),
+  "Standalone theme and plugin": Object.freeze(["theme", "plugin"]),
+});
+
+/**
+ * List the custom directories that a tooling scope sets up as projects of their own.
+ *
+ * @param {string} [scope] Tooling scope answer.
+ * @returns {readonly ("theme"|"plugin")[]} The standalone kinds, empty for the Site scope or no answer.
+ */
+export function standaloneKinds(scope) {
+  return (Object.hasOwn(standaloneScopes, scope ?? "") && standaloneScopes[scope]) || [];
+}
+
+/**
+ * List the tooling scopes that apply to the settings collected so far.
+ * A standalone scope gives a custom directory its own Git repository, so it needs the user's yes to Git, and
+ * it is offered only for the directories the user chose to create.
+ *
+ * @param {object} settings Active settings collected so far.
+ * @returns {string[]} The scope choices, starting with the default.
+ */
+export function toolingScopeChoices(settings) {
+  const created = ["theme", "plugin"].filter((kind) => settings[kind]?.custom);
+
+  const standalone = Object.keys(standaloneScopes).filter(
+    (scope) => settings.git?.enabled && standaloneScopes[scope].every((kind) => created.includes(kind)),
+  );
+
+  return [siteScope, ...standalone];
+}
 
 /** Commit-message checks offered when Git hooks are activated. */
 export const commitMessageModes = ["Plain", "Conventional", "Off"];
@@ -77,6 +112,18 @@ export function isFieldActive(field, settings) {
 }
 
 /**
+ * Resolve a field's choices for the settings collected so far.
+ * Most fields list their choices. One whose choices depend on earlier answers gives a function instead.
+ *
+ * @param {object} field Field metadata from the settings schema.
+ * @param {object} settings Active settings collected so far, in schema order.
+ * @returns {object} The field, with its choices as a list.
+ */
+export function resolveField(field, settings) {
+  return typeof field.choices === "function" ? { ...field, choices: field.choices(settings) } : field;
+}
+
+/**
  * Build the declarative wizard fields for a project directory.
  * The schema contains plain metadata and does not read environment state or render prompts.
  *
@@ -87,15 +134,30 @@ export function isFieldActive(field, settings) {
 export function createSettingsSchema(rootDir, environment = defaultEnvironment) {
   const projectRoot = path.resolve(rootDir);
   const gitRoot = environment.git?.root ?? null;
+  // Only a project that isn't in a repository yet can be initialized.
+  const siteCanBeInitialized = gitRoot === null;
 
   /**
-   * Decide whether each tooling target will be the root of a Git repository.
-   * A project inside a larger repository is never initialized, so it can't have hooks.
+   * Decide whether a tooling target will be the root of a Git repository, which hooks need.
+   * A standalone theme or plugin always is, because Devella initializes it. The site is when it already is a
+   * repository root or Devella initializes it. A site inside a larger repository is never initialized.
    *
    * @param {object} settings Active settings collected so far.
-   * @returns {boolean} Whether hooks can be activated.
+   * @returns {boolean} Whether hooks can be activated for at least one target.
    */
-  const targetsAreGitRoots = (settings) => gitRoot === projectRoot || (gitRoot === null && !!settings.git.enabled);
+  const targetsAreGitRoots = (settings) =>
+    standaloneKinds(settings.tooling.scope).length > 0 ||
+    gitRoot === projectRoot ||
+    (siteCanBeInitialized && !!settings.git?.enabled);
+
+  /**
+   * Decide whether a custom theme or plugin could become a standalone project with a repository of its own.
+   *
+   * @param {object} settings Active settings collected so far.
+   * @returns {boolean} Whether Configra is found and the user chose to create a custom directory.
+   */
+  const standaloneIsPossible = (settings) =>
+    environment.configra && !!(settings.theme?.custom || settings.plugin?.custom);
 
   /**
    * Build the conditional fields shared by custom theme and plugin settings.
@@ -236,11 +298,15 @@ export function createSettingsSchema(rootDir, environment = defaultEnvironment) 
       }),
     },
     git: {
-      enabled: confirm("Initialize Git repositories?", {
-        hint: "Creates a repository at the project root with a .gitignore for the site.",
-        // Only a project that isn't in a repository yet can be initialized.
-        enabled: () => gitRoot === null,
-      }),
+      enabled: siteCanBeInitialized
+        ? confirm("Initialize Git repositories?", {
+            hint: "Creates a repository at the project root with a .gitignore for the site.",
+          })
+        : // The site keeps the repository it is in, so the question is about a standalone theme or plugin only.
+          confirm("Initialize a Git repository for a standalone theme or plugin?", {
+            hint: "The project is already in a Git repository. A standalone theme or plugin gets one of its own.",
+            enabled: standaloneIsPossible,
+          }),
     },
     tooling: {
       enabled: confirm("Set up development tooling with Configra?", {
@@ -249,9 +315,13 @@ export function createSettingsSchema(rootDir, environment = defaultEnvironment) 
         enabled: () => environment.configra,
       }),
       scope: {
-        ...select("Where should tooling be configured?", toolingScopes),
-        hint: "Site tooling's PHPStan sees sibling plugins and themes; standalone tooling sees only the WordPress stubs.",
-        enabled: ({ tooling }) => tooling.enabled && toolingScopes.length > 1,
+        type: "select",
+        message: "Where should tooling be configured?",
+        choices: toolingScopeChoices,
+        initial: siteScope,
+        hint: "Site tooling's PHPStan sees sibling plugins and themes; standalone tooling sees only the WordPress stubs. A standalone theme or plugin gets its own Git repository.",
+        // The question is skipped while Site is the only choice.
+        enabled: (settings) => !!settings.tooling.enabled && toolingScopeChoices(settings).length > 1,
       },
       hooks: confirm("Activate Git hooks for linting and formatting?", {
         hint: "Checks staged files before each commit.",

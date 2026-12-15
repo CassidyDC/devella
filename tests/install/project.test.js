@@ -59,7 +59,7 @@ async function toolingContext(t, { overrides = {}, versions = {}, responses = ["
     savedSettings({
       git: { enabled: true },
       ...overrides,
-      tooling: { enabled: true, hooks: true, commitMessages: "Plain", ...overrides.tooling },
+      tooling: { enabled: true, scope: "Site", hooks: true, commitMessages: "Plain", ...overrides.tooling },
     }),
     rootDir,
     { git: { root: null }, configra: true },

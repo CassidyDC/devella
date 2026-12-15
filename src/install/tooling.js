@@ -11,15 +11,13 @@ import { lstat, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { standaloneKinds } from "../config/settings.js";
 import { configFilename, readAppliedTooling, saveAppliedTooling } from "../config/store.js";
 import { detectJsonStyle, parseJson, stringifyJson } from "../system/json.js";
 import { assertProjectPath } from "../system/paths.js";
 import { readOptionalFile } from "./filesystem.js";
-import { siteChildren } from "./git.js";
-import { documentVersion, runConfigra, ToolingError } from "./integrations/configra.js";
-
-/** Configra's saved selections, relative to a target. */
-export const selectionsPath = ".configra/config.json";
+import { finishMoves, siteChildren, standaloneChildren } from "./git.js";
+import { documentVersion, runConfigra, selectionsPath, ToolingError } from "./integrations/configra.js";
 
 /** The root files Devella writes that the site's Prettier check covers. */
 export const formattedRootFiles = Object.freeze(["composer.json", configFilename, "wp-cli.yml"]);
@@ -62,7 +60,7 @@ const severityMethods = Object.freeze({ error: "error", warning: "warn", info: "
  * @typedef {object} ToolingTarget A directory Configra runs in, with what Devella selects for it.
  * @property {string} path Project-relative path of the directory, or `.` for the site root.
  * @property {"wordpress-site"|"wordpress-plugin"|"wordpress-theme"} preset Configra project preset.
- * @property {Record<string, {prefix: string, textDomain: string}>} children The custom themes and plugins Devella selects, keyed by their path inside the target.
+ * @property {Record<string, {prefix: string, textDomain: string}>} children The custom themes and plugins Devella selects, keyed by their path inside the target. A standalone theme or plugin is its own target and has the key `.`.
  * @property {boolean} gitRoot Whether the target is the root of a Git repository, which hooks need.
  */
 
@@ -105,9 +103,10 @@ export function commitMessageMode(settings) {
  *
  * @param {string} rootDir Absolute project directory.
  * @param {string} relative The child's project-relative path.
+ * @param {Record<string, object>} applied What earlier runs applied, by target path.
  * @returns {Promise<string|null>} A notice, or null when the child can be a package of the site.
  */
-async function leftOutNotice(rootDir, relative) {
+async function leftOutNotice(rootDir, relative, applied) {
   const directory = path.join(rootDir, relative);
 
   try {
@@ -122,26 +121,55 @@ async function leftOutNotice(rootDir, relative) {
     throw error;
   }
 
-  return `${relative} has its own Git repository, so the site's tooling leaves it out. Configra sets it up as a project of its own with its plugin or theme preset.`;
+  if (Object.hasOwn(applied, relative)) {
+    return `${relative} is a standalone project, and Devella doesn't move one back to the site. It keeps its own Git repository and tooling, and the site ignores it.`;
+  }
+
+  return `${relative} has its own Git repository, so the site's tooling leaves it out. To set it up as a project of its own, choose a standalone scope for it.`;
 }
 
 /**
- * List the directories Configra runs in for the selected scope.
+ * Describe the site as a tooling target, when the selected scope gives it a run.
  *
  * @param {import("./run.js").InstallContext} context Project root, settings, reporter, and the Git stage's result.
- * @returns {Promise<ToolingTarget[]>} The tooling targets, in the order they are set up.
+ * @param {Record<string, object>} applied What earlier runs applied, by target path.
+ * @returns {Promise<ToolingTarget|null>} The site's target, or null when a standalone scope leaves the site without tooling.
  */
-export async function toolingTargets({ rootDir, settings, reporter, git }) {
+async function siteTarget({ rootDir, settings, reporter, git }, applied) {
   const children = {};
 
   for (const child of siteChildren(settings)) {
-    const notice = await leftOutNotice(rootDir, child.path);
+    const notice = await leftOutNotice(rootDir, child.path, applied);
 
     if (notice) reporter.warn(notice);
     else children[child.path] = childValues(settings, child.kind);
   }
 
-  return [{ path: ".", preset: "wordpress-site", children, gitRoot: !!git?.repositoryRoot }];
+  // In a standalone scope, the site gets a run only for the children it keeps, or when it already has tooling,
+  // which may still select a child that moved out.
+  if (standaloneKinds(settings.tooling.scope).length && !Object.keys(children).length) {
+    if ((await readOptionalFile(path.join(rootDir, selectionsPath))) === null) return null;
+  }
+
+  return { path: ".", preset: "wordpress-site", children, gitRoot: !!git?.repositoryRoot };
+}
+
+/**
+ * List the standalone children that are tooling targets of their own.
+ * The Git stage's result leaves out a symbolically linked child and one that the site's tooling still selects.
+ *
+ * @param {import("./run.js").InstallContext} context Settings and the Git stage's result.
+ * @returns {ToolingTarget[]} One target for each standalone child with its own repository.
+ */
+function standaloneTargets({ settings, git }) {
+  return standaloneChildren(settings)
+    .filter((child) => git?.children?.[child.path])
+    .map((child) => ({
+      path: child.path,
+      preset: `wordpress-${child.kind}`,
+      children: { ".": childValues(settings, child.kind) },
+      gitRoot: true,
+    }));
 }
 
 /**
@@ -610,6 +638,59 @@ async function configureTarget(context, target, applied) {
 }
 
 /**
+ * Set up the site's tooling, then complete the moves that waited for it.
+ * Configra can remove what it owns inside a child only while the child has no repository of its own, so the
+ * child gets its repository after the site's update has dropped it.
+ *
+ * @param {import("./run.js").InstallContext} context Install context with the Git stage's result.
+ * @param {ToolingTarget|null} target The site's target, or null when it gets no run.
+ * @param {Record<string, object>} applied What earlier runs applied, by target path.
+ * @returns {Promise<void>} Resolves after the site is set up or left alone, and the children it dropped have moved.
+ * @throws {ToolingError} If the site's tooling couldn't be set up.
+ */
+async function configureSite(context, target, applied) {
+  const { reporter, git } = context;
+  const moving = Object.keys(git?.moving ?? {}).filter((child) => git.moving[child] === "deferred");
+  const refused = Object.keys(git?.moving ?? {}).filter((child) => git.moving[child] === "refused");
+
+  for (const child of refused) {
+    reporter.warn(
+      `${child} wasn't made a standalone project, because it was added to the site's tooling through Configra, and Devella doesn't remove packages it didn't add. Deselect it through Configra first, then rerun \`devella install\`.`,
+    );
+  }
+
+  if (!target) return;
+
+  for (const child of moving) {
+    reporter.warn(
+      `${child} becomes a standalone project, so it leaves the site's tooling first. The site's own tooling stays in place.`,
+    );
+  }
+
+  /** Say that the moves wait, because a child gets no repository while the site's tooling still selects it. */
+  const reportWaiting = () => {
+    for (const child of moving) {
+      reporter.warn(
+        `${child} wasn't made a standalone project yet, because the update that takes it out of the site's tooling wasn't completed. Once the problem reported here is fixed, rerun \`devella install\`.`,
+      );
+    }
+  };
+
+  let outcome;
+
+  try {
+    outcome = await configureTarget(context, target, applied["."]);
+  } catch (error) {
+    if (error instanceof ToolingError) reportWaiting();
+
+    throw error;
+  }
+
+  if (outcome === "left-alone") reportWaiting();
+  else if (moving.length) await finishMoves(context);
+}
+
+/**
  * Set up development tooling with Configra for each target of the selected scope.
  * The stage runs after WordPress is installed, so a tooling failure never blocks a working site.
  *
@@ -625,9 +706,10 @@ export async function setupTooling(context) {
   reporter.heading("Setting Up Development Tooling");
   const applied = await readAppliedTooling(rootDir);
 
-  for (const target of await toolingTargets(context)) {
-    await configureTarget(context, target, applied[target.path]);
-  }
+  // The site comes first, so a child that becomes standalone leaves the site's selections before its own run.
+  await configureSite(context, await siteTarget(context, applied), applied);
+
+  for (const target of standaloneTargets(context)) await configureTarget(context, target, applied[target.path]);
 
   return { ran: true };
 }

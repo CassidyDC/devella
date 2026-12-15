@@ -3,7 +3,7 @@
  * @file Normalize and validate collected settings before installation.
  */
 
-import { createSettingsSchema, isFieldActive, toolingScopes } from "./settings.js";
+import { createSettingsSchema, isFieldActive, resolveField, siteScope } from "./settings.js";
 import { validateField } from "./validation.js";
 import { projectRelativePath } from "../system/paths.js";
 
@@ -39,7 +39,7 @@ export function normalizeSettings(raw, rootDir, environment) {
     for (const [name, field] of Object.entries(fields)) {
       if (!isFieldActive(field, settings)) continue;
       const value = raw[section]?.[name];
-      const valid = validateField(field, value);
+      const valid = validateField(resolveField(field, settings), value);
       if (valid !== true) throw new Error(`${section}.${name}: ${valid}`);
       settings[section][name] = typeof value === "string" && !field.secret ? value.trim() : value;
     }
@@ -56,7 +56,7 @@ export function normalizeSettings(raw, rootDir, environment) {
   wp.wpEnvType = wp.wpEnvType.toLowerCase();
 
   // The scope question is skipped while only one scope applies.
-  if (settings.tooling.enabled) settings.tooling.scope ??= toolingScopes[0];
+  if (settings.tooling.enabled) settings.tooling.scope ??= siteScope;
 
   return settings;
 }
