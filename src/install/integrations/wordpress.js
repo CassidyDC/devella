@@ -229,8 +229,5 @@ export async function setupWordPress({ rootDir, settings, runCommand, reporter, 
     else if (!["active", "active-network"].includes(plugin.status)) await wp(["plugin", "activate", plugin.name]);
   }
 
-  reporter.info("Opening the WordPress admin dashboard...");
-  await runCommand("ddev", ["launch", "wp-admin/"], { cwd: rootDir });
-
   return { freshInstall };
 }

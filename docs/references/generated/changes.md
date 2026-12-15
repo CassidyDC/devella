@@ -22,7 +22,8 @@ This document summarizes the user visible changes introduced by the v3 refactor.
 - Updates to `composer.json` and `devella-config.json` compare content, not text, and keep the file's indentation, line endings, and byte-order mark, so files formatted by the project's own Prettier aren't rewritten.
 - Existing generated files are preserved. Reruns skip WordPress core installation and new-install cleanup, preserve existing content and credentials, and avoid duplicate managed DDEV hooks.
 - The wizard asks whether to initialize Git repositories when the project isn't in a repository yet. The site repository gets a `.gitignore` with Devella's site entries in a marked block: the WordPress core directory, `/vendor/`, uploads, the log directory, All-in-One WP Migration backups, third-party themes and plugins except the custom ones, `wp-config-ddev.php`, Ray's `ray.php`, which holds the local project path, and numbered config backups. An existing `.gitignore` keeps the user's lines and order. A project that is already a repository root isn't initialized again, and a project inside a larger repository is never initialized; it still gets the `.gitignore`.
-- Development toolsets and VS Code setup remain deferred. Their old saved configuration keys are preserved when continuing an existing configuration.
+- When Configra can be found, the wizard asks whether to set up development tooling with it, whether to activate Git hooks, and how the commit-message hook checks subjects. The installer then runs Configra at the project root after WordPress is installed. Configra adds linting, formatting, and static analysis for the site and its custom theme and plugin, installs the tools with npm and Composer, and activates the hooks. Devella asks what to do with each file Configra can't change without a decision, and formats the root files it writes with the project's Prettier. Until Configra 0.1.0 is published and declared as a dependency, a default install asks none of these questions.
+- The old toolset and VS Code options remain deferred. Their old saved configuration keys are preserved when continuing an existing configuration.
 
 ## Color and terminal output
 
@@ -40,7 +41,9 @@ This document summarizes the user visible changes introduced by the v3 refactor.
 - Preflight requires Git 2.0 or later when Git setup is on.
 - Preflight requires DDEV 1.24.0 or later, the first release with full PHP 8.4 support.
 - Preflight checks project paths, existing files, Composer and DDEV configuration, required commands, Docker availability, and project registration before generated setup files or external setup commands are changed.
-- The installer then prepares project files, Composer dependencies, DDEV, and WordPress in sequence. A failed step stops later work; completed external operations are not automatically rolled back.
+- With tooling on, preflight also compares Node.js, npm, Git, and, for a custom theme or plugin, PHP and Composer with the minimum versions the installed Configra reports.
+- The installer then prepares project files, Composer dependencies, DDEV, WordPress, and development tooling in sequence. A failed step stops later work; completed external operations are not automatically rolled back.
+- The WordPress admin dashboard opens at the very end, after the tooling stage. When WordPress succeeded and tooling failed, the installer reports the tooling error and the site's address, leaves the dashboard closed, and returns status 1. Rerunning `devella install` retries the tooling.
 
 ## CLI and package structure
 

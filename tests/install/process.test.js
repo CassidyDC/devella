@@ -59,6 +59,35 @@ test("capture, stream, and silent modes share exit handling", async () => {
   );
 });
 
+test("the JSON mode captures standard output without showing it and shows standard error as it arrives", async () => {
+  const shown = { stdout: "", stderr: "" };
+
+  /**
+   * Create a stream that collects what is written to it.
+   *
+   * @param {"stdout"|"stderr"} name Which collection the stream fills.
+   * @returns {Writable} The collecting stream.
+   */
+  const sink = (name) =>
+    new Writable({
+      write(chunk, encoding, callback) {
+        shown[name] += chunk;
+        callback();
+      },
+    });
+
+  const result = await runCommand(
+    process.execPath,
+    ["-e", "process.stderr.write('npm progress');process.stdout.write('{\"version\":1}');process.exitCode=2"],
+    { cwd: process.cwd(), output: "json", stdout: sink("stdout"), stderr: sink("stderr"), allowFailure: true },
+  );
+
+  assert.equal(result.exitCode, 2);
+  assert.deepEqual(JSON.parse(result.stdout), { version: 1 });
+  assert.equal(result.stderr, "npm progress");
+  assert.deepEqual(shown, { stdout: "", stderr: "npm progress" });
+});
+
 test("missing binaries and signals are errors even for allowed unsuccessful probes", async () => {
   await assert.rejects(
     runCommand("devella-nonexistent-executable", [], { cwd: process.cwd(), allowFailure: true }),

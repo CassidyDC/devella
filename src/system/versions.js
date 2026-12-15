@@ -4,23 +4,17 @@
  */
 
 /**
- * Minimum versions of the tools Configra needs, matching Configra's current requirements.
- * Read them from `configra --version --json` once Configra reports them.
+ * Minimum versions that Devella's own checks use, whether or not Configra is found.
+ * Configra's minimums come from its version document, which preflight compares as well when tooling is on.
  */
-export const minimumVersions = Object.freeze({
-  node: "24.15.0",
-  npm: "11.0.0",
-  php: "7.4.0",
-  composer: "2.7.0",
-  git: "2.0.0",
-});
+export const minimumVersions = Object.freeze({ node: "24.15.0", git: "2.0.0" });
 
 /** DDEV 1.24.0 is the first release with full PHP 8.4 support, which new projects use. */
 export const minimumDdevVersion = "1.24.0";
 
 /**
  * The PHP that Composer runs with on the host. The `composer.json` Devella creates requires it, and the
- * starters target it. It is above Configra's own PHP minimum, so it covers that too.
+ * starters target it.
  */
 export const minimumHostPhpVersion = "8.4.0";
 

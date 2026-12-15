@@ -1,6 +1,6 @@
 /**
  * Installer Runner
- * @file Coordinate wizard answers, project preparation, DDEV, Composer, and WordPress setup.
+ * @file Coordinate wizard answers, project preparation, DDEV, Composer, WordPress setup, and development tooling.
  */
 
 import { CancelledError, createPrompt, runWizard } from "../cli/wizard.js";
@@ -12,7 +12,9 @@ import { preflight } from "./preflight.js";
 import { prepareFilesystem } from "./filesystem.js";
 import { findGitRoot, setupGit } from "./git.js";
 import { prepareStarters } from "./starters.js";
+import { setupTooling } from "./tooling.js";
 import { prepareComposer } from "./integrations/composer.js";
+import { findConfigra, ToolingError } from "./integrations/configra.js";
 import { setupDdev } from "./integrations/ddev.js";
 import { setupWordPress } from "./integrations/wordpress.js";
 
@@ -23,6 +25,9 @@ import { setupWordPress } from "./integrations/wordpress.js";
  * @property {typeof execute} runCommand Subprocess adapter.
  * @property {ReturnType<import('../cli/ui/reporter.js').createReporter>} reporter Terminal adapter.
  * @property {(options: object) => Promise<object>} [prompt] Interactive prompt adapter.
+ * @property {boolean} [interactive] Whether a terminal is attached, so the tooling stage can ask about conflicts.
+ * @property {import("./integrations/configra.js").Configra|null} [configra] The installed Configra, or null when it isn't found.
+ * @property {string} [nodeVersion] The running Node.js version, which preflight compares with Configra's minimum.
  * @property {{registeredProject: boolean, ddevPhpVersion?: string|null}} [facts] Read-only preflight results.
  * @property {{theme: boolean, plugin: boolean}} [starters] Starters written in this run.
  * @property {{repositoryRoot: boolean}} [git] Whether the project is the root of a Git repository after the Git stage.
@@ -31,21 +36,44 @@ import { setupWordPress } from "./integrations/wordpress.js";
 
 /**
  * Run the wizard, preflight checks, and each installation stage in order.
+ * The tooling stage follows WordPress, so its failure never blocks a working site, and the admin dashboard
+ * opens last, only when every stage succeeded.
  *
- * @param {{rootDir: string, reporter: object, prompt?: (options: object) => Promise<object>, runCommand?: typeof execute, nodeVersion?: string}} options Project root, reporter, optional prompt and process adapters, and the running Node.js version.
+ * @param {{rootDir: string, reporter: object, prompt?: (options: object) => Promise<object>, runCommand?: typeof execute, nodeVersion?: string, findConfigra?: typeof findConfigra, interactive?: boolean}} options Project root, reporter, optional prompt and process adapters, the running Node.js version, the Configra resolver, and whether a terminal is attached.
  * @returns {Promise<object>} WordPress installation outcome, including whether this was a fresh install.
- * @throws {CancelledError|Error} If Node.js is too old, the wizard is cancelled, or any installation stage fails.
+ * @throws {CancelledError|ToolingError|Error} If Node.js is too old, the wizard is cancelled, or any installation stage fails. A tooling failure has already been reported when it is thrown.
  */
-export async function runInstaller({ rootDir, reporter, prompt, runCommand = execute, nodeVersion }) {
+export async function runInstaller({
+  rootDir,
+  reporter,
+  prompt,
+  runCommand = execute,
+  nodeVersion = process.versions.node,
+  findConfigra: resolveConfigra = findConfigra,
+  interactive,
+}) {
   assertNodeVersion(nodeVersion);
 
   const ask = prompt ?? (await createPrompt());
   await ensureDockerProvider({ rootDir, reporter, prompt: ask, runCommand });
 
-  const environment = await inspectEnvironment(rootDir);
+  const configra = resolveConfigra();
+  const environment = await inspectEnvironment(rootDir, configra);
   const result = await runWizard({ rootDir, reporter, prompt: ask, environment });
   const settings = normalizeSettings(result.settings, rootDir, environment);
-  const context = { rootDir, settings, runCommand, reporter };
+
+  const context = {
+    rootDir,
+    settings,
+    runCommand,
+    reporter,
+    prompt: ask,
+    // An injected prompt answers for a terminal. Otherwise conflicts are asked about only in a real one.
+    interactive: interactive ?? (prompt !== undefined || (!!process.stdin.isTTY && !!process.stdout.isTTY)),
+    configra,
+    nodeVersion,
+  };
+
   await saveConfig(rootDir, result.settings, { restart: result.restart });
   context.facts = await preflight(context);
   await prepareFilesystem(context);
@@ -56,21 +84,64 @@ export async function runInstaller({ rootDir, reporter, prompt, runCommand = exe
   const outcome = await setupWordPress(context);
 
   reporter.success("WordPress setup complete.");
+
+  try {
+    await setupTooling(context);
+  } catch (error) {
+    if (!(error instanceof ToolingError)) throw error;
+
+    await reportToolingFailure(context, error);
+
+    throw error;
+  }
+
   reporter.info("");
   reporter.success("The devella installation process is all finished!");
   reporter.info("");
+  reporter.info("Opening the WordPress admin dashboard...");
+  await runCommand("ddev", ["launch", "wp-admin/"], { cwd: rootDir });
 
   return outcome;
+}
+
+/**
+ * Report a tooling failure after WordPress succeeded: the error, then where the working site is.
+ * The error is marked as reported, so the CLI exits with 1 without printing it a second time.
+ *
+ * @param {InstallContext} context Project root, runner, and reporter.
+ * @param {ToolingError} error The tooling failure.
+ * @returns {Promise<void>} Resolves after the messages are printed.
+ */
+async function reportToolingFailure({ rootDir, runCommand, reporter }, error) {
+  let url = "";
+
+  try {
+    const { stdout } = await runCommand("ddev", ["exec", "printenv", "DDEV_PRIMARY_URL"], {
+      cwd: rootDir,
+      output: "capture",
+    });
+
+    if (/^https?:\/\/[^\s]+$/.test(stdout.trim())) url = stdout.trim();
+  } catch (lookupError) {
+    if (lookupError?.signal === "SIGINT") throw lookupError;
+  }
+
+  reporter.info("");
+  reporter.error(error.message);
+  reporter.info("");
+  reporter.info(`The WordPress site is ready${url ? ` at ${url}` : ""}. Open it with \`ddev launch\`.`);
+  error.reported = true;
 }
 
 /**
  * Look up the facts that decide which wizard questions apply, without running any tool.
  *
  * @param {string} rootDir Absolute project directory.
+ * @param {import("./integrations/configra.js").Configra|null} configra The installed Configra, or null.
  * @returns {Promise<import("../config/settings.js").SettingsEnvironment>} Git layout and Configra availability.
  */
-async function inspectEnvironment(rootDir) {
-  return { git: { root: await findGitRoot(rootDir) }, configra: false };
+async function inspectEnvironment(rootDir, configra) {
+  return { git: { root: await findGitRoot(rootDir) }, configra: !!configra };
 }
 
 /**

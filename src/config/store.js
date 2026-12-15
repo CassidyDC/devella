@@ -109,6 +109,19 @@ export async function saveConfig(rootDir, settings, { restart = false } = {}) {
     await copyFile(filename, backup, constants.COPYFILE_EXCL);
   }
 
+  await writeConfigFile(rootDir, config, previous);
+}
+
+/**
+ * Replace the configuration file atomically, in the layout it already has.
+ *
+ * @param {string} rootDir Absolute project directory.
+ * @param {object} config Configuration to write.
+ * @param {string|null} previous The file's current text, or null when it doesn't exist.
+ * @returns {Promise<void>} Resolves after the file has been replaced.
+ */
+async function writeConfigFile(rootDir, config, previous) {
+  const filename = await assertProjectPath(rootDir, configFilename);
   const temporary = await assertProjectPath(rootDir, `.devella-config-${randomUUID()}.tmp`);
 
   try {
@@ -118,4 +131,40 @@ export async function saveConfig(rootDir, settings, { restart = false } = {}) {
   } finally {
     await rm(temporary, { force: true });
   }
+}
+
+/**
+ * Read the tooling settings that earlier tooling runs applied, keyed by each target's project-relative path.
+ *
+ * @param {string} rootDir Absolute project directory.
+ * @returns {Promise<Record<string, object>>} The applied record, empty when nothing was applied yet.
+ * @throws {Error} If the saved configuration is invalid.
+ */
+export async function readAppliedTooling(rootDir) {
+  const text = await readConfigText(rootDir);
+
+  return text === null ? {} : (parseConfig(text).tooling?.applied ?? {});
+}
+
+/**
+ * Record the tooling settings a tooling run applied to one target.
+ * The next run compares against the record to tell what changed, and to tell Devella's packages from the
+ * user's. This write never creates the numbered backup, and it keeps the record free of arrays, so the
+ * project's Prettier and Devella lay the file out the same way.
+ *
+ * @param {string} rootDir Absolute project directory.
+ * @param {string} target The target's project-relative path, such as `.` or `wp-content/plugins/<slug>`.
+ * @param {object} record The scope, commit-message mode, and children applied to the target.
+ * @returns {Promise<void>} Resolves after the record is saved, or at once when it's unchanged.
+ * @throws {Error} If the saved configuration is invalid.
+ */
+export async function saveAppliedTooling(rootDir, target, record) {
+  const previous = await readConfigText(rootDir);
+  const config = previous === null ? {} : parseConfig(previous);
+  const applied = config.tooling?.applied ?? {};
+
+  if (isDeepStrictEqual(applied[target], record)) return;
+
+  config.tooling = { ...config.tooling, applied: { ...applied, [target]: record } };
+  await writeConfigFile(rootDir, config, previous);
 }

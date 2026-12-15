@@ -84,8 +84,10 @@ export function recordingReporter() {
 
 /** Version output for tools whose version preflight compares. */
 const defaultVersions = {
+  composer: "Composer version 2.8.12 2026-09-19 13:41:59\n",
   ddev: "ddev version v1.25.6\n",
   git: "git version 2.54.0\n",
+  npm: "11.6.2\n",
   php: "PHP 8.4.15 (cli) (built: Nov 18 2026 10:00:00) (NTS)\n",
 };
 
@@ -110,7 +112,7 @@ export function commandRunner(
    */
   const runCommand = async (command, args, options) => {
     calls.push({ command, args, options });
-    // Preflight compares DDEV, Git, and PHP versions, so report supported ones unless the handler says otherwise.
+    // Preflight compares these tools' versions, so report supported ones unless the handler says otherwise.
     const stdout = args[0] === "--version" ? (defaultVersions[command] ?? "") : "";
     return { stdout, stderr: "", exitCode: 0, signal: null, ...(await handler(command, args, options)) };
   };

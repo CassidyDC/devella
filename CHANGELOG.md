@@ -4,6 +4,7 @@
 
 ### Added
 
+- Set up development tooling with Configra after WordPress is installed, when Configra can be found: linting, formatting, and static analysis for the site and its custom theme and plugin, the packages those tools need, and Git hooks with a commit-message check when requested. Devella passes each custom directory's namespace or function prefix and its slug to Configra, asks what to do with each file Configra can't change without a decision, and formats `composer.json`, `devella-config.json`, and `wp-cli.yml` with the project's own Prettier afterwards. A tooling failure leaves the WordPress site working, and rerunning `devella install` retries it. Until Configra 0.1.0 is published and declared as a dependency, the tooling questions don't appear in a default install.
 - Initialize a Git repository at the project root when requested, with a `.gitignore` for the site that keeps the user's lines, and check for Git 2.0 or later in preflight. The `.gitignore` also ignores Ray's `ray.php`, which holds the local project path.
 - Add starter files to new or empty custom theme and plugin directories, named in the selected namespace or function-prefix style.
 - Activate the custom theme and plugin on a fresh install, whether Devella wrote their starter files or the directory already held files, such as a clone of the site's repository.
@@ -19,7 +20,10 @@
 - Check for PHP 8.4 or later on the host in preflight, before anything is written. Composer runs with the host's PHP, and the `composer.json` Devella creates requires PHP 8.4.
 - Configure new DDEV projects with PHP 8.4, require DDEV 1.24.0 or later, and leave an existing project's `php_version` unchanged.
 - Write `composer.json` and `devella-config.json` only when their content changes, keeping each file's indentation, line endings, and byte-order mark. Files that start with a byte-order mark are read, as npm, Composer, and Configra read them.
-- Added `git` and `tooling` sections to the saved configuration, validated like the other known sections. Their questions stay hidden until the installer acts on them.
+- Added `git` and `tooling` sections to the saved configuration, validated like the other known sections. The tooling questions are asked only when Configra can be found.
+- Open the WordPress admin dashboard at the end of the install, after the tooling stage, and only when every stage succeeded.
+- With tooling on, check Node.js, npm, Git, and, for a custom theme or plugin, PHP and Composer against the minimum versions the installed Configra reports, before anything is written.
+- Continue past an outdated `composer.lock` in the Composer stage when a tooling install didn't finish, so the tooling stage can add its PHP tools to the lock on the rerun.
 - A question's conditions and defaults now read only answers that still apply, so a stale saved answer, such as a custom theme after switching to a plugin project, no longer opens its follow-up questions.
 - Require Node.js 24.15 or later, matching Configra. `devella install` checks the running version before the Docker check and the wizard.
 - Renamed the project from DDEV Local WP Setup to Devella, including the npm package, the `ddev-wp` executable (now `devella`), Composer package, repository links, and saved `devella-config.json` filename.

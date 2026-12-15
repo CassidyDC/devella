@@ -13,6 +13,7 @@ import { renderIndex } from "./templates/wordpress.js";
 import { readDdevPhpVersion, updateDdevConfig } from "./integrations/ddev.js";
 import { meetsMinimum, minimumDdevVersion, minimumHostPhpVersion, minimumVersions } from "../system/versions.js";
 import { readComposer } from "./integrations/composer.js";
+import { minimumNames, readVersionDocument } from "./integrations/configra.js";
 
 /**
  * Inspect project paths and existing bootstrap files without changing them.
@@ -106,6 +107,32 @@ export async function inspectProject(context) {
 }
 
 /**
+ * Check the installed Configra's contract and the minimum versions it reports, before any project write.
+ * Node.js and npm are compared on every run, PHP and Composer when the PHP tools have a custom theme or
+ * plugin to check, because Configra needs those two only for the PHP tools, and Git when it is used.
+ *
+ * @param {import("./run.js").InstallContext} context Project root, settings, runner, and the installed Configra.
+ * @param {Record<string, string>} found Version text of each program, by Configra's name for it.
+ * @param {boolean} usesGit Whether Git setup or hooks are on.
+ * @returns {Promise<void>} Resolves when every compared program meets Configra's minimum.
+ * @throws {Error} If Configra's version document can't be read, or a program is older than its minimum.
+ */
+async function checkConfigraRequirements(context, found, usesGit) {
+  const { rootDir, settings } = context;
+  const { configra, minimums } = await readVersionDocument(context, rootDir);
+  const usesPhpTools = !!(settings.theme.custom || settings.plugin.custom);
+  const compared = ["node", "npm", ...(usesPhpTools ? ["php", "composer"] : []), ...(usesGit ? ["git"] : [])];
+
+  for (const name of compared) {
+    if (meetsMinimum(found[name], minimums[name])) continue;
+
+    throw new Error(
+      `Configra ${configra} needs ${minimumNames[name]} ${minimums[name]} or later, but found: ${found[name].trim() || "no version"}. Upgrade ${minimumNames[name]}, or turn off development tooling, then rerun the installer.`,
+    );
+  }
+}
+
+/**
  * Check required tools, Docker, DDEV registration, and existing project configuration.
  *
  * @param {import("./run.js").InstallContext} context Project directory, settings, runner, and reporter.
@@ -121,8 +148,11 @@ export async function preflight(context) {
   const versions = {};
   const { git, tooling } = context.settings;
   const usesGit = !!(git.enabled || tooling.hooks);
+  // Without Configra the tooling stage is skipped, and so are its checks.
+  const usesConfigra = !!(tooling.enabled && context.configra);
+  const commands = ["ddev", "composer", "php", "docker", ...(usesGit ? ["git"] : []), ...(usesConfigra ? ["npm"] : [])];
 
-  for (const command of ["ddev", "composer", "php", "docker", ...(usesGit ? ["git"] : [])]) {
+  for (const command of commands) {
     versions[command] = (await runCommand(command, ["--version"], { cwd: rootDir, output: "capture" })).stdout;
   }
 
@@ -145,6 +175,12 @@ export async function preflight(context) {
     throw new Error(
       `Git ${minimumVersions.git} or later is required, but found: ${versions.git.trim() || "no version"}. Upgrade Git, then rerun the installer.`,
     );
+  }
+
+  if (usesConfigra) {
+    const node = context.nodeVersion ?? process.versions.node;
+
+    await checkConfigraRequirements(context, { ...versions, php: phpVersion, node }, usesGit);
   }
 
   try {

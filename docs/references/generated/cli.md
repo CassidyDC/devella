@@ -24,18 +24,41 @@ Successful actions and explicit `exit` cancellation return status 0. Invalid arg
 3. Collect missing or invalid enabled settings. Always request the administrator username, password, and email.
 4. Ask for `run` or `exit` confirmation.
 5. Save settings, excluding the administrator username, password, and email. Back up a replaced configuration when restarting.
-6. Check project paths, file compatibility, dependencies, Docker availability, and DDEV project registration. The dependency checks require PHP 8.4 or later on the host, DDEV 1.24.0 or later, and Git 2.0 or later when Git setup is on. Saved answers can be reused if a requirement is unavailable.
+6. Check project paths, file compatibility, dependencies, Docker availability, and DDEV project registration. The dependency checks require PHP 8.4 or later on the host, DDEV 1.24.0 or later, and Git 2.0 or later when Git setup or hooks are on. With tooling on, they also compare Node.js, npm, Git, and, for a custom theme or plugin, PHP and Composer with the minimum versions the installed Configra reports. Saved answers can be reused if a requirement is unavailable.
 7. Create missing project files and directories, then install WordPress core dependencies through Composer.
 8. Add starter files to new or empty custom theme and plugin directories. Their `Requires at least` header comes from the WordPress version in `composer.lock`.
 9. Initialize the site's Git repository when requested and the project isn't in one, and add Devella's entries to `.gitignore`.
 10. Configure DDEV, with `--php-version=8.4` when creating a configuration, update managed WordPress hooks and upload directories, and start the server.
-11. Check whether WordPress is installed, install it if necessary, activate the custom theme and plugin on a fresh install, apply supported settings, and open the admin dashboard.
+11. Check whether WordPress is installed, install it if necessary, activate the custom theme and plugin on a fresh install, and apply supported settings.
+12. Set up development tooling with Configra, when tooling is on and Configra can be found, as [Development tooling](#development-tooling) describes.
+13. Open the admin dashboard.
 
 Preflight performs no project writes. A failed later stage stops subsequent stages and leaves already completed external operations in place. Fix the reported problem and rerun; the installer does not provide transactional rollback or a persisted resume checkpoint.
 
+## Development tooling
+
+The tooling questions follow the Git question, and they are asked only when Devella can find Configra. Until Configra 0.1.0 is published and Devella declares it as a dependency, a default install doesn't find it, asks none of them, and skips the tooling stage and its checks.
+
+| Question                                           | Default | Asked when                                             |
+| -------------------------------------------------- | ------- | ------------------------------------------------------ |
+| Set up development tooling with Configra?          | Yes     | Configra can be found                                  |
+| Activate Git hooks for linting and formatting?     | Yes     | Tooling is on and the project will be a Git root       |
+| How should the commit-message hook check subjects? | Plain   | Hooks are on. The choices are Plain, Conventional, Off |
+
+The stage runs after WordPress is installed, so a tooling failure never blocks a working site. It runs Configra once at the project root with the `wordpress-site` preset. Configra writes the tooling configuration, adds the tools to `package.json` and `composer.json`, installs them with npm and Composer, and activates the Git hooks when they were requested and the project is a repository root.
+
+- **First run.** Devella passes its own selections: the custom theme and plugin as the site's packages, each with its namespace or function prefix and its slug as the text domain, and the commit-message mode. A custom directory that is its own Git repository or a symbolic link is left out with a notice, because Configra doesn't check those as part of a site. For a site without a custom theme or plugin, the PHP checks start once it has one.
+- **Reruns.** Configra's saved `.configra/config.json` is the source of truth. Devella changes only what it owns in it, which is the packages it created, their prefix and text domain, and the commit-message mode when that answer changed. Packages and settings changed through Configra stay. When nothing Devella owns changed, the rerun only checks that the tooling is installed.
+- **Conflicts.** When a file Configra would change already has other content, Devella shows the file and Configra's explanation, and asks whether to keep the project's content, replace it with Configra's, or stop and decide later. Stopping, or running without a terminal, ends the install with status 1, and rerunning `devella install` in a terminal asks again.
+- **Failures.** When WordPress succeeded and tooling failed, Devella prints the tooling error, the site's address, and `ddev launch` as the way to open it, doesn't open the dashboard, and returns status 1. A failed npm or Composer install names the package manager. When the Git hooks can't be activated, for example because another hook manager owns them, Configra stops before it writes anything, and Devella shows its reason and says to fix it or to answer no to the hooks question. Rerunning `devella install` retries the tooling. After a failed Composer install, the rerun's Composer stage warns that `composer.lock` is out of date and continues, and the tooling stage then adds the tools to the lock.
+- **Tooling left alone.** Devella skips the stage with a notice, and the install still succeeds, when `.configra/config.json` uses another preset or another config version, or when a newer Configra release wrote the project's tooling state. A `.configra/config.json` that isn't a JSON object is a tooling failure that names the file.
+- **Formatting.** After every successful run, Devella formats `composer.json`, `devella-config.json`, and `wp-cli.yml` with the project's own Prettier, so the files it writes pass the site's formatting check and its pre-commit hook.
+
+Turning tooling off on a rerun skips the stage and leaves the existing tooling files in place.
+
 ## Settings compatibility
 
-The saved filename remains `devella-config.json`, with the `ddev`, `wordpress`, `plugin`, `theme`, `git`, `tooling`, and `devConfig` sections. The `git` and `tooling` sections hold the Git and Configra tooling answers, and `tooling.applied` records the tooling settings of each successful tooling run, keyed by the target's project-relative path. The wizard never asks about `tooling.applied`. The Git question is asked when the project isn't in a Git repository; the tooling questions stay hidden until the installer acts on them. The file is meant to be committed, so it never holds the administrator username, password, or email, and saving drops them from an older file. Missing sections are collected normally; sections present with invalid shapes, or invalid JSON, must be corrected or replaced by choosing to start from scratch.
+The saved filename remains `devella-config.json`, with the `ddev`, `wordpress`, `plugin`, `theme`, `git`, `tooling`, and `devConfig` sections. The `git` and `tooling` sections hold the Git and Configra tooling answers, and `tooling.applied` records the tooling settings each tooling run applied, keyed by the target's project-relative path. The wizard never asks about `tooling.applied`, and starting from scratch keeps it, because Configra's saved selections stay on disk too. The Git question is asked when the project isn't in a Git repository, and the tooling questions when Configra can be found. The file is meant to be committed, so it never holds the administrator username, password, or email, and saving drops them from an older file. Missing sections are collected normally; sections present with invalid shapes, or invalid JSON, must be corrected or replaced by choosing to start from scratch.
 
 Unknown and deferred keys are preserved when continuing, but only enabled, known fields enter execution settings. Disabled custom theme/plugin fields and debug paths do not trigger filesystem creation. Disabling logging sets `WP_DEBUG_LOG` to false.
 
@@ -63,6 +86,8 @@ wp-cli.yml
 wp-config.php                # Managed by DDEV
 wp-config-ddev.php            # Managed by DDEV
 ```
+
+With tooling on, Configra adds its own files: `.configra/`, `package.json`, `package-lock.json`, the tools' entry files such as `eslint.config.js`, `.editorconfig`, `.gitattributes`, `lefthook.yml` for the Git hooks, and its lines in `.gitignore` and `composer.json`.
 
 Ray adds `.ddev/php/php-ray.ini`, `.ddev/web-build/Dockerfile`, and `ray.php`. `ray.php` holds the absolute path of the project on your machine, so the site's `.gitignore` ignores it. Custom theme and plugin choices create their directories and, when a directory is new or empty, starter files: `style.css`, `index.php`, and `functions.php` for a theme, and `<slug>.php` for a plugin. A directory that already holds files gets none. On a fresh install, the custom theme and plugin are activated. Starters written in that run are skipped when DDEV's PHP is below their `Requires PHP: 8.4`. A directory that already held files, such as a clone of the site's repository, is activated when WordPress recognizes a theme or plugin in it, and a refusal from WordPress is reported as a warning. The documentation choice creates `wp-content/docs/TODO.md`.
 

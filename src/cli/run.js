@@ -64,6 +64,9 @@ export async function runCli(argv, dependencies = {}) {
       return 130;
     }
 
+    // The installer already printed this failure where it happened, with what still works.
+    if (error?.reported) return 1;
+
     reporter.error(error instanceof Error ? error.message : "Installation failed.");
 
     return 1;
