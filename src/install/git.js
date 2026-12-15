@@ -85,13 +85,16 @@ export function standaloneChildren(settings) {
  * Build the site-level `.gitignore` entries Devella owns.
  * Third-party themes and plugins are ignored, except the children the site repository tracks. A standalone
  * child stays ignored like a third-party one, so the site repository doesn't see the repository inside it.
- * Files that hold machine-specific values, such as Ray's `ray.php`, are ignored too.
+ * Files that hold machine-specific values, such as Ray's `ray.php`, are ignored too. So is the `wp-config.php`
+ * that DDEV manages: DDEV writes it again with new security keys on every start, and everything else in it comes
+ * from `.ddev/config.yaml`.
  *
  * @param {import("../config/normalize.js").InstallSettings} settings Normalized settings.
  * @param {{kind: "theme"|"plugin", path: string}[]} [children] The children the site repository tracks, which are the site children by default.
+ * @param {boolean} [ddevWritesConfig=true] Whether DDEV manages `wp-config.php`, or will once it starts.
  * @returns {string[]} Ignore rules, in the order they must appear.
  */
-export function gitignoreEntries(settings, children = siteChildren(settings)) {
+export function gitignoreEntries(settings, children = siteChildren(settings), ddevWritesConfig = true) {
   const { wordpress } = settings;
   const entries = [`/${wordpress.coreDir}/`, "/vendor/", "/wp-content/uploads/"];
 
@@ -107,6 +110,8 @@ export function gitignoreEntries(settings, children = siteChildren(settings)) {
     entries.push(`/wp-content/${kind}s/*`);
     for (const child of children.filter((entry) => entry.kind === kind)) entries.push(`!/${child.path}/`);
   }
+
+  if (ddevWritesConfig) entries.push("/wp-config.php");
 
   entries.push("/wp-config-ddev.php");
 
@@ -231,7 +236,10 @@ async function writeGitignore({ rootDir, settings, reporter }, moving) {
 
   const filename = await assertProjectPath(rootDir, ".gitignore");
   const previous = await readOptionalFile(filename);
-  const content = updateGitignore(previous, gitignoreEntries(settings, tracked));
+  const wpConfig = await readOptionalFile(await assertProjectPath(rootDir, "wp-config.php"));
+  // DDEV manages the file only while its marker is in it, and leaves a project's own file alone.
+  const ddevWritesConfig = wpConfig === null || wpConfig.includes("#ddev-generated");
+  const content = updateGitignore(previous, gitignoreEntries(settings, tracked, ddevWritesConfig));
 
   if (content !== previous) {
     await writeFile(filename, content);

@@ -140,6 +140,7 @@ test("a new site repository gets the site .gitignore, and a rerun keeps the repo
       "!/wp-content/themes/my-theme/",
       "/wp-content/plugins/*",
       "!/wp-content/plugins/my-plugin/",
+      "/wp-config.php",
       "/wp-config-ddev.php",
       "/devella-config_*.bak",
       gitignoreEnd,
@@ -153,6 +154,16 @@ test("a new site repository gets the site .gitignore, and a rerun keeps the repo
   assert.deepEqual(await setupGit(ctx), { repositoryRoot: true, children: {}, moving: {} });
   assert.equal(ctx.calls.length, 0);
   assert.equal(await gitignore(rootDir), first);
+
+  // DDEV's own wp-config.php stays ignored once it exists, and a project's own file is tracked.
+  const wpConfig = path.join(rootDir, "wp-config.php");
+
+  await writeFile(wpConfig, "<?php\n/**\n * #ddev-generated: Automatically generated WordPress settings file.\n */\n");
+  await setupGit(ctx);
+  assert.equal(await gitignore(rootDir), first);
+  await writeFile(wpConfig, "<?php\n");
+  await setupGit(ctx);
+  assert.equal(await gitignore(rootDir), first.replace("/wp-config.php\n", ""));
 });
 
 test("an existing .gitignore keeps the user's lines and order, and Devella's block follows its children", async () => {
@@ -430,6 +441,7 @@ test("Git's own matching tracks site children and ignores third-party code", asy
     "wp-content/themes/twentytwentysix/style.css",
     "wp-content/plugins/akismet/akismet.php",
     "wp-content/uploads/a.jpg",
+    "wp-config.php",
     "wp-config-ddev.php",
     "ray.php",
     "devella-config_000.bak",
@@ -441,7 +453,6 @@ test("Git's own matching tracks site children and ignores third-party code", asy
     "wp-content/plugins/my-plugin/my-plugin.php",
     "devella-config.json",
     "composer.json",
-    "wp-config.php",
   ])
     assert.equal(await ignored(relative), false, relative);
 
