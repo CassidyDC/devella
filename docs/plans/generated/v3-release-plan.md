@@ -2,34 +2,34 @@
 
 This plan takes `v3.0-refactor` from its current state to a merged, published release. It covers what the [Configra integration plan](../archive/configra-integration-plan.md) left open, which is the run on Configra's release candidate and stage 7, and adds what no plan covered: preparing the branch, merging it into `main`, and releasing it.
 
-**Status:** The owner approved this plan on 2026-12-25 and started stages 6a and 6b. It's the working plan, and the Configra integration plan is archived.
+**Status:** The owner approved this plan on 2026-12-25 and started stages 6a and 6b. Stage 6a was done that day. Stage 6b waits, because Configra withdrew its release candidate the same day and hasn't named another. This is the working plan, and the Configra integration plan is archived.
 
-The stage numbers continue from the integration plan, because Configra's release plan refers to Devella's stage 6 and stage 7 by number. The [architecture document](../../references/generated/architecture.md) and the [CLI reference](../../references/generated/cli.md) describe how the finished stages work, so this plan doesn't repeat their design.
+The stage numbers continue from the integration plan, because Configra's plans refer to Devella's stage 6 and stage 7 by number. The [architecture document](../../references/generated/architecture.md) and the [CLI reference](../../references/generated/cli.md) describe how the finished stages work, so this plan doesn't repeat their design.
 
 ## Where things stand
 
-Checked on 2026-12-25 at Devella's commit `d1e3c72`.
+Checked on 2026-12-25 at Devella's commit `d1e3c72`, before stage 6a, except for Configra's candidate, which was checked again after it.
 
 - Stages 1–5 are done. Stage 6 passed on 2026-12-16 against Configra's `7ef77c0`, which was never a release candidate.
 - `npm test` (139 tests), `npm run check`, `npm run lint:docs`, and `npm run lint:scripts` pass on the Mac. The VM, package, and full-install tests weren't run in this review.
 - Sixteen commits aren't pushed. CI last ran on `cd57523`, so it has never covered stages 5 and 6.
-- Configra's plan names `c12df25` as its release candidate. That commit isn't pushed, and its own gates aren't recorded as passed, so another candidate can still replace it.
+- Configra has no release candidate. Its new working plan, `dev/docs/plans/generated/launch-plan.md`, withdrew `c12df25` on 2026-12-25. It fixes 24 defects and moves WordPress CSS to Stylelint 18 first, in its steps 2 to 6, and names a new candidate in its step 7.
 - Neither `@cassidydc/configra` nor `devella` is on npm.
 - `origin/main` has two commits the branch lacks. Merging them conflicts only in `README.md`, in four places.
 - `package.json` says `1.0.0`. The last release is `v2.4.0`, and the documents call this work v3.
 
 ## What the review of the integration plan found
 
-| Finding                                                                                                                                                                                                                                              | What this plan does                                    |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| The plan ends when the work is pushed and handed over. It has no steps for the merge, the version, the changelog date, or the release.                                                                                                               | Adds stages 8 and 9.                                   |
-| It says to rerun stage 6 once Configra names a candidate. That happened on 2026-12-16, and the rerun hasn't started. All 30 captured documents fail against the schemas in Configra's current build, which require the new `python` and `uv` fields. | Stage 6b.                                              |
-| Any change to what the gate runs means repeating the gate, and two code changes are still open.                                                                                                                                                      | Stage 6a makes those changes before the candidate run. |
-| Stage 7 expects the full-install driver to meet the tooling questions only on the Mac. The Ubuntu VM's plain install will meet them too, because `npm ci` installs Configra there.                                                                   | Stage 7, step 4.                                       |
-| Stage 7 updates only the README. The changelog, the CLI reference, `changes.md`, the architecture document, `AGENTS.md`, and script comments also say that Configra isn't a dependency yet.                                                          | Stage 7, step 7.                                       |
-| The VM script was to accept a Configra version from the registry. After stage 7, the packed Devella brings that Configra in by itself.                                                                                                               | Stage 7, step 6 replaces the version input.            |
-| The push rule asks for a VM run on the commit being pushed, but recording that run's result makes a new commit.                                                                                                                                      | [Execution rules](#execution-rules) settle it.         |
-| Several sections still describe finished work as future work, such as questions "hidden until stage 5".                                                                                                                                              | The plan is archived as a record and not corrected.    |
+| Finding                                                                                                                                                                                                                                             | What this plan does                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| The plan ends when the work is pushed and handed over. It has no steps for the merge, the version, the changelog date, or the release.                                                                                                              | Adds stages 8 and 9.                                   |
+| It says to rerun stage 6 once Configra names a candidate. That happened on 2026-12-16, and the rerun never started. All 30 captured documents fail against the schemas in Configra's current build, which require the new `python` and `uv` fields. | Stage 6b.                                              |
+| Any change to what the gate runs means repeating the gate, and two code changes are still open.                                                                                                                                                     | Stage 6a makes those changes before the candidate run. |
+| Stage 7 expects the full-install driver to meet the tooling questions only on the Mac. The Ubuntu VM's plain install will meet them too, because `npm ci` installs Configra there.                                                                  | Stage 7, step 4.                                       |
+| Stage 7 updates only the README. The changelog, the CLI reference, `changes.md`, the architecture document, `AGENTS.md`, and script comments also say that Configra isn't a dependency yet.                                                         | Stage 7, step 7.                                       |
+| The VM script was to accept a Configra version from the registry. After stage 7, the packed Devella brings that Configra in by itself.                                                                                                              | Stage 7, step 6 replaces the version input.            |
+| The push rule asks for a VM run on the commit being pushed, but recording that run's result makes a new commit.                                                                                                                                     | [Execution rules](#execution-rules) settle it.         |
+| Several sections still describe finished work as future work, such as questions "hidden until stage 5".                                                                                                                                             | The plan is archived as a record and not corrected.    |
 
 ## Questions for the owner
 
@@ -113,16 +113,20 @@ This needs nothing from Configra. It comes first so the candidate run tests the 
    - Without packages, every selected PHP tool reports that warning. So hide the warnings only when there are no more of them than PHP tools in the result's `selections.tools`: `php-lint`, `phpcs`, `php-compatibility`, and `phpstan`. Otherwise print them all. This still reads no message text.
    - Add a unit test with one extra warning, and update the architecture document.
 5. [x] **Apply the answers to questions 3 and 4** in `src/install/templates/composer.js` and `src/config/settings.js`, with their tests. If either changes a generated file, tell Configra's agent, whose fixture copies it.
-6. [ ] **Correct the changelog.** Point the entry about `docs/changes.md` to `docs/references/generated/changes.md`. Remove Git from the entry that says unfinished options are hidden, because the wizard now asks about it.
+6. [x] **Correct the changelog.** Point the entry about `docs/changes.md` to `docs/references/generated/changes.md`. Remove Git from the entry that says unfinished options are hidden, because the wizard now asks about it.
 
 Done when: the steps are committed, the Mac's checks pass, and `git merge-tree --write-tree HEAD origin/main` reports no conflict.
 
 ### 6b. Run stage 6 on Configra's release candidate
 
-This is the launch gate Configra's step 12 waits for. The candidate was `c12df25` on 2026-12-25. Read the current one from "Current state" in Configra's `dev/docs/plans/generated/release-plan.md` before starting.
+This is the launch gate that step 7 of Configra's `dev/docs/plans/generated/launch-plan.md` waits for. It starts when that step names a candidate, under "Current state" in the same file. A run before then would have to be repeated.
 
 1. [ ] **Capture the fixtures** with `npm run test:vm -- ubuntu --configra <checkout> --configra-commit <candidate> --only capture`, and commit them.
-2. [ ] **Read what changed for a Devella site.** Compare the new `init` documents with the old ones for new default files, hooks, prerequisites, and install phases. The known schema changes shouldn't need code: Devella reads only the five minimum versions it knows, and its schema validator supports every keyword in Configra's current schemas.
+2. [ ] **Read what changed for a Devella site.** Compare the new `init` documents with the old ones for new default files, hooks, prerequisites, and install phases. The schema changes known on 2026-12-25 shouldn't need code: Devella reads only the five minimum versions it knows, and its schema validator supports every keyword in those schemas. Configra's launch plan will also change these for a Devella site:
+   - the versions of Stylelint, `@wordpress/stylelint-config`, `@wordpress/eslint-plugin`, and `@wordpress/scripts`;
+   - the place of its line in `.gitattributes`, the exclusions of the PHP tools, and the Markdown and commit-message hooks;
+   - what a rerun does after an interrupted or failed run, which Devella's own retry relies on;
+   - when it reports a package below a symbolic link or another repository, which it will do while planning.
 3. [ ] **Remove the empty `composer.json` workaround.** Configra fixed the defect in `c12df25`, and no release without the fix will exist. Delete `removeEmptyComposerFile` from `src/install/tooling.js`, its unit test, and its sentence in the architecture document. The contract test's two moves from child-local tooling to standalone check that the fix is enough. If they fail, restore the function and tell Configra's agent.
 4. [ ] **Run every check** on that commit: `npm run test:vm -- --configra <checkout> --configra-commit <candidate>`, then on the Mac `npm run test:install` and `npm run test:install -- --force-failure`.
 5. [ ] **Record and push.** Add the candidate, Devella's tested commit, and the date here. Push, and wait for CI to pass.
@@ -179,7 +183,7 @@ Done when: the published package installs a site in a clean VM, and `main`, the 
 
 ## Risks
 
-- **The candidate changes again.** Each new one repeats stage 6b. Before starting, ask Configra's agent whether its own gates have passed on the current candidate.
+- **The candidate changes again.** Each new one repeats stage 6b. It happened to `e390012` and `c12df25`. Before starting, ask Configra's agent whether its own gates have passed on the current candidate.
 - **A contract problem appears after Configra is published.** The `~0.1.0` range won't pick up the minor release that fixes it. Don't waive or shorten stage 6b to save time.
 - **An install fails because of the registry.** Generated manifests use version ranges, so a bad upstream release can break a run with no change here. That happened on 2026-12-15 with a Babel package. Check the registry first. The smoke test brings the same risk into CI.
 - **The npm name is taken before the release.** `devella` is the package and the command, so a rename would touch both and every document.

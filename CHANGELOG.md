@@ -9,7 +9,7 @@
 - Add starter files to new or empty custom theme and plugin directories, named in the selected namespace or function-prefix style.
 - Activate the custom theme and plugin on a fresh install, whether Devella wrote their starter files or the directory already held files, such as a clone of the site's repository.
 - Check for a running Docker provider before opening the installation wizard, with retry and exit options.
-- Added a user facing summary of the refactor changes in `docs/changes.md`.
+- Added a user-facing summary of the refactor changes in `docs/references/generated/changes.md`.
 - Added automated CLI and configuration regression tests with Node's built-in test runner.
 - Added isolated npm package verification and CI checks on Node 24.15.0 and the latest Node release.
 - Added `npm run test:install`, a full install with Docker and DDEV in a throwaway project that is always removed, and `npm run test:vm`, which runs the package and install tests in fresh macOS and Ubuntu Tart VMs. With `--configra <path>`, it also tests the tooling stage against that Configra: every scope, conflicts, failed installs, and moves between scopes, plus full installs with tooling in the Ubuntu VM.
@@ -30,7 +30,7 @@
 - Renamed the project from DDEV Local WP Setup to Devella, including the npm package, the `ddev-wp` executable (now `devella`), Composer package, repository links, and saved `devella-config.json` filename.
 - Reorganized the CLI into explicit command, configuration, installation, template, and system modules using native JavaScript ESM.
 - Replaced shared mutable installation settings and circular helper imports with explicit inputs and a shared subprocess runner.
-- Hide unfinished Git, toolset, and VS Code options while preserving their saved configuration keys.
+- Hide the old toolset and VS Code options while preserving their saved configuration keys.
 - Updated the package executable, declared supported Node versions, and removed the unused spinner dependency.
 - Replaced shell-era usage instructions with current CLI and architecture documentation, and archived historical material.
 
