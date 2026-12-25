@@ -283,6 +283,28 @@ test("a site without children passes no packages, languages, or tools, and gets 
   assert.ok(!printed(added.events).includes(phpChecksNotice));
 });
 
+test("a site without children is told about a tool other than the PHP tools that Configra left out", async (t) => {
+  const document = readFixture("init-site-without-children");
+  const left = document.diagnostics.filter(({ code }) => code === "SELECTION_TOOL_NOTHING_TO_CHECK");
+
+  // Derived from a capture: the user also selected a tool that this site gives nothing to do.
+  const other = { ...left[0], message: "actionlint has nothing to check because the project has no workflows." };
+  const { context, events } = await stage(t, {
+    overrides: { theme: noChild, plugin: noChild },
+    responses: [
+      {
+        ...document,
+        diagnostics: [...document.diagnostics, other],
+        selections: { ...document.selections, tools: [...document.selections.tools, "actionlint"] },
+      },
+    ],
+  });
+
+  await setupTooling(context);
+  for (const { message } of [...left, other]) assert.ok(printed(events).includes(message));
+  assert.ok(!printed(events).includes(phpChecksNotice));
+});
+
 test("hooks and the commit-message mode are passed only when hooks are on and the target is a repository root", async (t) => {
   const off = await stage(t, { overrides: { tooling: { hooks: false } }, responses: ["init-site"] });
 

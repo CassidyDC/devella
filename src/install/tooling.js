@@ -50,6 +50,9 @@ const handledDiagnostics = new Set([
   "PLAN_DECISION_NOT_OFFERED",
 ]);
 
+/** Configra's tools that check only the packages of a site, so none of them has anything to check without one. */
+const phpTools = new Set(["php-lint", "phpcs", "php-compatibility", "phpstan"]);
+
 /** How a failed install names its package manager. Any other manager is shown by the name Configra gives it. */
 const managerNames = Object.freeze({ npm: "npm", composer: "Composer" });
 
@@ -285,8 +288,9 @@ export function mergeSelections(saved, target, settings, applied) {
 /**
  * Print a result's diagnostics, which with `--json` arrive only in the document.
  * A site whose selections hold no packages leaves out the expected warnings about the PHP tools and prints one
- * line instead. The warning names its tool only in its message, so with a package of the user's, where it can
- * be about another tool, every one is printed.
+ * line instead. The warning names its tool only in its message, so the warnings are counted: without packages,
+ * each selected PHP tool has one, and any more are about other tools. Then every one is printed, as it is with a
+ * package of the user's.
  *
  * @param {{reporter: object}} context Reporter.
  * @param {boolean} withoutPackages Whether the run was for a site whose selections hold no packages.
@@ -294,21 +298,20 @@ export function mergeSelections(saved, target, settings, applied) {
  * @returns {void}
  */
 function reportDiagnostics({ reporter }, withoutPackages, document) {
-  let phpWarnings = 0;
+  const idle = document.diagnostics.filter(({ code }) => code === "SELECTION_TOOL_NOTHING_TO_CHECK").length;
+  const selected = (document.selections?.tools ?? []).filter((tool) => phpTools.has(tool)).length;
+  const onlyPhp = withoutPackages && idle > 0 && idle <= selected;
 
   for (const { code, severity, message, path: where } of document.diagnostics) {
     // Devella's notice for a newer release's state shows this message itself.
     if (handledDiagnostics.has(code) || code === "STATE_VERSION_NEWER") continue;
 
-    if (withoutPackages && code === "SELECTION_TOOL_NOTHING_TO_CHECK") {
-      phpWarnings++;
-      continue;
-    }
+    if (onlyPhp && code === "SELECTION_TOOL_NOTHING_TO_CHECK") continue;
 
     reporter[severityMethods[severity] ?? "info"](`Configra ${severity}: ${message}${where ? ` (${where})` : ""}`);
   }
 
-  if (phpWarnings) reporter.dim(phpChecksNotice);
+  if (onlyPhp) reporter.dim(phpChecksNotice);
 }
 
 /**

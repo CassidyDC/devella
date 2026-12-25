@@ -109,7 +109,7 @@ This needs nothing from Configra. It comes first so the candidate run tests the 
 2. [x] **Push the existing commits,** if question 2 is answered yes, and wait for CI to pass.
    - Done on 2026-12-25. CI passed on `bed6e06`, on Node.js 24.15.0 and the latest release.
 3. [x] **Merge `origin/main` into the branch.** Keep the branch's `README.md` and add the License section from `main`.
-4. [ ] **Stop hiding warnings about other tools.** For a site without packages, `reportDiagnostics` in `src/install/tooling.js` replaces every `SELECTION_TOOL_NOTHING_TO_CHECK` warning with one line about PHP. Configra also uses that code for tools that have nothing to do with PHP, and it added more of them after `7ef77c0`. So a user who selected one isn't told why it's missing.
+4. [x] **Stop hiding warnings about other tools.** For a site without packages, `reportDiagnostics` in `src/install/tooling.js` replaces every `SELECTION_TOOL_NOTHING_TO_CHECK` warning with one line about PHP. Configra also uses that code for tools that have nothing to do with PHP, and it added more of them after `7ef77c0`. So a user who selected one isn't told why it's missing.
    - Without packages, every selected PHP tool reports that warning. So hide the warnings only when there are no more of them than PHP tools in the result's `selections.tools`: `php-lint`, `phpcs`, `php-compatibility`, and `phpstan`. Otherwise print them all. This still reads no message text.
    - Add a unit test with one extra warning, and update the architecture document.
 5. [ ] **Apply the answers to questions 3 and 4** in `src/install/templates/composer.js` and `src/config/settings.js`, with their tests. If either changes a generated file, tell Configra's agent, whose fixture copies it.
