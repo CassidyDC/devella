@@ -1,8 +1,8 @@
 # Devella Configra integration plan
 
-This is the working plan for integrating Configra into `devella install`. It continues the v3 refactor, whose first part, the [CLI restructure](../archive/cli-restructure.md), is complete. Stages 1–6 of this plan are done, and the [architecture document](../../references/generated/architecture.md) and the [CLI reference](../../references/generated/cli.md) describe what they built. Stage 7 remains, and the sections on stages 5 and 6 stay as the record of how those work. Work through it under its [execution rules](#execution-rules), and record each decision under [Decisions](#decisions) in the commit that makes it.
+**Status:** Archived on 2026-12-25. Stages 1–6 are done, and stage 6 first passed on 2026-12-16 with Configra's commit `7ef77c0`. The [v3 release plan](../generated/v3-release-plan.md) replaces this plan. It holds the open work, which is stage 6 on Configra's release candidate and stage 7, and the execution rules in force.
 
-**Status:** Stages 1–6 are done. Stage 5 started on 2026-12-08, when the owner said to, and was done on 2026-12-15. Stage 6 passed on 2026-12-16 with Configra's commit `7ef77c0`, which isn't a release candidate, so its checks run again when Configra's agent names one. On 2026-12-08 the owner moved Configra's next-release steps into its 0.1.0, where they are the "features before the release" of Configra's release plan. Its features steps 1 and 2a add what stage 5 builds on: the plugin and theme presets, the minimum versions in the version document, a decision for each conflict, and the `nested` layout. Both landed on 2026-12-08: step 1 was checked off at Configra's commit `c508362`, and step 2a at `7641d3a`, followed by steps 2b and 2c, which extend the layout to other projects and to npm workspaces. This plan was last checked on 2026-12-15 against Configra's code and plans at `7ef77c0`. Stage 6 is a required launch gate in Configra's step 12, before its milestone M. Stage 7 follows Configra's release.
+This plan integrated Configra into `devella install`. It continued the v3 refactor, whose first part was the [CLI restructure](cli-restructure.md). The [architecture document](../../references/generated/architecture.md) and the [CLI reference](../../references/generated/cli.md) describe the result and are the source of truth. The sections below are kept as they were written, so some describe finished work as still to come. This plan is the record of the design and of the [decisions](#decisions) behind it.
 
 ## Summary
 
@@ -487,7 +487,7 @@ The owner set these rules on 2026-12-01. Configra's plan carries the same rules 
 
 `npm run test:vm` exists since stage 1, and the [architecture document](../../references/generated/architecture.md#validation) describes what it installs and runs. These rules stand:
 
-- The machine has other projects' VMs: `avendary-test`, `muxary-sequoia`, `muxary-tahoe`, and `statumo-test`. Never start, change, or delete a VM the script didn't create.
+- The machine has other projects' VMs. Never start, change, or delete a VM the script didn't create.
   - Name each clone with a unique prefix, `devella-test-` followed by a random suffix, which differs from the `configra-test-` names Configra's script uses.
   - Delete only the clones this run created, by their exact names, even when a test fails or the run is interrupted. Never list or delete VMs by pattern.
 - Apple's virtualization framework runs at most two macOS guests at once. Before cloning, check how many macOS VMs are running, and when the limit is reached, for example by another project's VMs or Configra's script, stop with a message that says so instead of failing partway.

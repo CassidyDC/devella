@@ -39,7 +39,7 @@ Generated project files, including starters, use exclusive creation, and starter
 
 ## Installation stages
 
-The [Configra integration plan](../../plans/generated/configra-integration-plan.md) built the starter and Git stages, the tooling stage, and the checks below. Its remaining stages test the tooling stage against a packed Configra and declare the dependency.
+The [Configra integration plan](../../plans/archive/configra-integration-plan.md) built the starter and Git stages, the tooling stage, and the checks below. The [v3 release plan](../../plans/generated/v3-release-plan.md) tests the tooling stage against Configra's release candidate and declares the dependency.
 
 ### Requirement checks
 

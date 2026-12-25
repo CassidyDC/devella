@@ -1,8 +1,8 @@
 # Devella v3 release plan
 
-This plan takes `v3.0-refactor` from its current state to a merged, published release. It covers what the [Configra integration plan](configra-integration-plan.md) left open, which is the run on Configra's release candidate and stage 7, and adds what no plan covered: preparing the branch, merging it into `main`, and releasing it.
+This plan takes `v3.0-refactor` from its current state to a merged, published release. It covers what the [Configra integration plan](../archive/configra-integration-plan.md) left open, which is the run on Configra's release candidate and stage 7, and adds what no plan covered: preparing the branch, merging it into `main`, and releasing it.
 
-**Status:** Proposed on 2026-12-25. Nothing here has started. Until the owner approves this plan, the Configra integration plan stays the working plan. The first step of stage 6a makes the switch.
+**Status:** The owner approved this plan on 2026-12-25 and started stages 6a and 6b. It's the working plan, and the Configra integration plan is archived.
 
 The stage numbers continue from the integration plan, because Configra's release plan refers to Devella's stage 6 and stage 7 by number. The [architecture document](../../references/generated/architecture.md) and the [CLI reference](../../references/generated/cli.md) describe how the finished stages work, so this plan doesn't repeat their design.
 
@@ -33,7 +33,7 @@ Checked on 2026-12-25 at Devella's commit `d1e3c72`.
 
 ## Questions for the owner
 
-Each has a recommendation, which applies only once the owner agrees.
+The owner answered questions 1 to 4 on 2026-12-25, as [Decisions](#decisions) records. Each of the others has a recommendation, which applies only once the owner agrees.
 
 | #   | Question                                                                                                            | Recommendation                                                                                                                                              | Needed before |
 | --- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -52,7 +52,7 @@ Questions 3 and 4 come early because Configra's `devella-site` fixture copies th
 
 ### Decisions to confirm
 
-Agents made these between 2026-12-08 and 2026-12-15 and left them for the owner to overrule. They are the ones a user of Devella would notice. The full record is in the integration plan's [Decisions](configra-integration-plan.md#decisions).
+Agents made these between 2026-12-08 and 2026-12-15 and left them for the owner to overrule. They are the ones a user of Devella would notice. The full record is in the integration plan's [Decisions](../archive/configra-integration-plan.md#decisions).
 
 - The first version includes child-local tooling.
 - Keeping a competing configuration, such as the project's own Prettier config, fails the tooling stage, and the next run asks again.
@@ -67,7 +67,7 @@ Two older choices take effect for every user once stage 7 declares the dependenc
 
 ## Execution rules
 
-These carry over the rules the owner set on 2026-12-01 and the ones added since. The two marked "New" are proposals.
+These carry over the rules the owner set on 2026-12-01 and the ones added since. The owner approved the two marked "New" with this plan.
 
 ### Pacing
 
@@ -105,7 +105,7 @@ A stage is done when its "Done when" line holds and the [checks](#checks) pass.
 
 This needs nothing from Configra. It comes first so the candidate run tests the final code.
 
-1. [ ] **Adopt this plan.** Move the integration plan to `docs/plans/archive/` with a status line that points here. Update the links in `AGENTS.md`, `README.md`, `cli-restructure.md`, `architecture.md`, and this plan, and set this plan's status. Leave the names of the Mac's other VMs out of the archived copy, because the repository is public.
+1. [x] **Adopt this plan.** Move the integration plan to `docs/plans/archive/` with a status line that points here. Update the links in `AGENTS.md`, `README.md`, `cli-restructure.md`, `architecture.md`, and this plan, and set this plan's status. Leave the names of the Mac's other VMs out of the archived copy, because the repository is public.
 2. [ ] **Push the existing commits,** if question 2 is answered yes, and wait for CI to pass.
 3. [ ] **Merge `origin/main` into the branch.** Keep the branch's `README.md` and add the License section from `main`.
 4. [ ] **Stop hiding warnings about other tools.** For a site without packages, `reportDiagnostics` in `src/install/tooling.js` replaces every `SELECTION_TOOL_NOTHING_TO_CHECK` warning with one line about PHP. Configra also uses that code for tools that have nothing to do with PHP, and it added more of them after `7ef77c0`. So a user who selected one isn't told why it's missing.
@@ -193,3 +193,10 @@ Done when: the published package installs a site in a clean VM, and `main`, the 
 ## Decisions
 
 Add decisions here, dated, in the commit that makes them.
+
+Recorded on 2026-12-25 by the owner.
+
+- **Plan.** This plan is approved, and stages 6a and 6b can start.
+- **Early push.** The commits up to `bed6e06` are pushed without a VM run.
+- **Composer manifest.** The `composer.json` Devella creates has no `name` and no `license`, because they described Devella and not the user's site.
+- **Namespace suggestion.** `CassidyDC` is only an example of a vendor name in the namespace question, never part of its default answer.
