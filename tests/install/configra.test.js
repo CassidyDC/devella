@@ -110,10 +110,18 @@ test("every captured document is valid against the copy of Configra's schema it 
 
     assert.deepEqual(validate(schemas.output, document), [], name);
     assert.equal(document.version, documentVersion, name);
+    assert.deepEqual(document.dependencies.python.add, {}, `${name} adds Python packages`);
   }
 
+  // Devella's sites use none of Configra's Python tools, so preflight doesn't compare the minimums for them.
+  const unusedMinimums = ["python", "uv"];
+
   assert.deepEqual(validate(schemas.version, readFixture("version")), []);
-  assert.deepEqual(Object.keys(readFixture("version").minimums).sort(), Object.keys(minimumNames).sort());
+
+  assert.deepEqual(
+    Object.keys(readFixture("version").minimums).sort(),
+    [...Object.keys(minimumNames), ...unusedMinimums].sort(),
+  );
 
   // The capture notes the Configra commit and the command behind each document, so none is written by hand.
   const source = readFixture("source");

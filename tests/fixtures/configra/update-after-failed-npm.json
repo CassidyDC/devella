@@ -16,6 +16,10 @@
     "composer": {
       "add": {},
       "remove": []
+    },
+    "python": {
+      "add": {},
+      "remove": []
     }
   },
   "scripts": [
@@ -64,7 +68,7 @@
     {
       "hook": "pre-commit",
       "name": "markdownlint",
-      "run": "npx --no -- markdownlint-cli2 -- {staged_files}"
+      "run": "node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}"
     },
     {
       "hook": "pre-commit",
@@ -79,7 +83,7 @@
     {
       "hook": "commit-msg",
       "name": "commit-message",
-      "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
+      "run": "node .configra/scripts/commit-msg.mjs --mode plain '{1}'"
     }
   ],
   "prerequisites": [
@@ -144,17 +148,17 @@
     {
       "code": "SELECTION_TOOL_NOTHING_TO_CHECK",
       "severity": "warning",
-      "message": "php -l has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run that gives it something to check sets it up."
+      "message": "php -l has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run sets it up once that changes."
     },
     {
       "code": "SELECTION_TOOL_NOTHING_TO_CHECK",
       "severity": "warning",
-      "message": "PHP_CodeSniffer has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run that gives it something to check sets it up."
+      "message": "PHP_CodeSniffer has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run sets it up once that changes."
     },
     {
       "code": "SELECTION_TOOL_NOTHING_TO_CHECK",
       "severity": "warning",
-      "message": "PHPStan has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run that gives it something to check sets it up."
+      "message": "PHPStan has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run sets it up once that changes."
     }
   ],
   "selections": {

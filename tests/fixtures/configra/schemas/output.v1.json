@@ -71,6 +71,17 @@
         "project": {
           "enum": [
             "node",
+            "web-frontend",
+            "nextjs",
+            "php",
+            "laravel",
+            "python",
+            "django",
+            "go",
+            "rust",
+            "tauri",
+            "wails",
+            "macos-app",
             "wordpress-site",
             "wordpress-plugin",
             "wordpress-theme"
@@ -100,6 +111,17 @@
                 "project": {
                   "enum": [
                     "node",
+                    "web-frontend",
+                    "nextjs",
+                    "php",
+                    "laravel",
+                    "python",
+                    "django",
+                    "go",
+                    "rust",
+                    "tauri",
+                    "wails",
+                    "macos-app",
                     "wordpress-site",
                     "wordpress-plugin",
                     "wordpress-theme"
@@ -114,7 +136,11 @@
                       "typescript",
                       "css",
                       "scss",
-                      "php"
+                      "php",
+                      "python",
+                      "go",
+                      "rust",
+                      "swift"
                     ]
                   },
                   "description": "Replaces the inherited languages."
@@ -161,6 +187,26 @@
                         "community",
                         "wordpress"
                       ]
+                    },
+                    "python": {
+                      "enum": [
+                        "community"
+                      ]
+                    },
+                    "go": {
+                      "enum": [
+                        "community"
+                      ]
+                    },
+                    "rust": {
+                      "enum": [
+                        "community"
+                      ]
+                    },
+                    "swift": {
+                      "enum": [
+                        "community"
+                      ]
                     }
                   },
                   "additionalProperties": false,
@@ -182,7 +228,29 @@
                       "php-lint",
                       "phpcs",
                       "php-compatibility",
+                      "pint",
                       "phpstan",
+                      "ruff",
+                      "mypy",
+                      "django-check",
+                      "gofmt",
+                      "go-vet",
+                      "rustfmt",
+                      "clippy",
+                      "swift-format",
+                      "swiftlint",
+                      "xcodebuild",
+                      "shellcheck",
+                      "shfmt",
+                      "sqlfluff",
+                      "hadolint",
+                      "psscriptanalyzer",
+                      "tombi",
+                      "cspell",
+                      "wp-scripts",
+                      "wp-build",
+                      "webpack",
+                      "vite",
                       "actionlint",
                       "lefthook",
                       "commitlint",
@@ -257,6 +325,72 @@
                   },
                   "additionalProperties": false
                 },
+                "python": {
+                  "type": "object",
+                  "properties": {
+                    "installer": {
+                      "enum": [
+                        "uv",
+                        "pip"
+                      ],
+                      "description": "What installs the Python tools. Configra fills it in when the project's files settle it, and declares no packages without it."
+                    },
+                    "environment": {
+                      "type": "string",
+                      "description": "The virtual environment pip installs into, relative to the project root. Without it, the checks use .venv or venv, or the activated one."
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "xcode": {
+                  "type": "object",
+                  "properties": {
+                    "scheme": {
+                      "type": "string",
+                      "description": "The shared Xcode scheme the xcodebuild tool builds."
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "sql": {
+                  "type": "object",
+                  "properties": {
+                    "dialect": {
+                      "enum": [
+                        "mysql",
+                        "postgres",
+                        "sqlite",
+                        "mariadb",
+                        "tsql",
+                        "oracle",
+                        "ansi",
+                        "athena",
+                        "bigquery",
+                        "clickhouse",
+                        "databricks",
+                        "db2",
+                        "doris",
+                        "duckdb",
+                        "exasol",
+                        "flink",
+                        "greenplum",
+                        "hive",
+                        "impala",
+                        "materialize",
+                        "redshift",
+                        "snowflake",
+                        "soql",
+                        "sparksql",
+                        "starrocks",
+                        "teradata",
+                        "trino",
+                        "vertica"
+                      ],
+                      "description": "The dialect the sqlfluff tool reads."
+                    }
+                  },
+                  "additionalProperties": false
+                },
                 "wordpress": {
                   "type": "object",
                   "properties": {
@@ -281,7 +415,11 @@
               "typescript",
               "css",
               "scss",
-              "php"
+              "php",
+              "python",
+              "go",
+              "rust",
+              "swift"
             ]
           },
           "description": "Selected languages. Replaces the preset's list."
@@ -328,6 +466,26 @@
                 "community",
                 "wordpress"
               ]
+            },
+            "python": {
+              "enum": [
+                "community"
+              ]
+            },
+            "go": {
+              "enum": [
+                "community"
+              ]
+            },
+            "rust": {
+              "enum": [
+                "community"
+              ]
+            },
+            "swift": {
+              "enum": [
+                "community"
+              ]
             }
           },
           "additionalProperties": false,
@@ -349,7 +507,29 @@
               "php-lint",
               "phpcs",
               "php-compatibility",
+              "pint",
               "phpstan",
+              "ruff",
+              "mypy",
+              "django-check",
+              "gofmt",
+              "go-vet",
+              "rustfmt",
+              "clippy",
+              "swift-format",
+              "swiftlint",
+              "xcodebuild",
+              "shellcheck",
+              "shfmt",
+              "sqlfluff",
+              "hadolint",
+              "psscriptanalyzer",
+              "tombi",
+              "cspell",
+              "wp-scripts",
+              "wp-build",
+              "webpack",
+              "vite",
               "actionlint",
               "lefthook",
               "commitlint",
@@ -476,6 +656,72 @@
               },
               "additionalProperties": false,
               "description": "Directories PHPStan neither analyses nor scans for symbols, such as `wp-content/plugins/large-plugin`."
+            }
+          },
+          "additionalProperties": false
+        },
+        "python": {
+          "type": "object",
+          "properties": {
+            "installer": {
+              "enum": [
+                "uv",
+                "pip"
+              ],
+              "description": "What installs the Python tools. Configra fills it in when the project's files settle it, and declares no packages without it."
+            },
+            "environment": {
+              "type": "string",
+              "description": "The virtual environment pip installs into, relative to the project root. Without it, the checks use .venv or venv, or the activated one."
+            }
+          },
+          "additionalProperties": false
+        },
+        "xcode": {
+          "type": "object",
+          "properties": {
+            "scheme": {
+              "type": "string",
+              "description": "The shared Xcode scheme the xcodebuild tool builds."
+            }
+          },
+          "additionalProperties": false
+        },
+        "sql": {
+          "type": "object",
+          "properties": {
+            "dialect": {
+              "enum": [
+                "mysql",
+                "postgres",
+                "sqlite",
+                "mariadb",
+                "tsql",
+                "oracle",
+                "ansi",
+                "athena",
+                "bigquery",
+                "clickhouse",
+                "databricks",
+                "db2",
+                "doris",
+                "duckdb",
+                "exasol",
+                "flink",
+                "greenplum",
+                "hive",
+                "impala",
+                "materialize",
+                "redshift",
+                "snowflake",
+                "soql",
+                "sparksql",
+                "starrocks",
+                "teradata",
+                "trino",
+                "vertica"
+              ],
+              "description": "The dialect the sqlfluff tool reads."
             }
           },
           "additionalProperties": false
@@ -667,7 +913,8 @@
       "type": "object",
       "required": [
         "npm",
-        "composer"
+        "composer",
+        "python"
       ],
       "properties": {
         "npm": {
@@ -694,6 +941,29 @@
           }
         },
         "composer": {
+          "type": "object",
+          "required": [
+            "add",
+            "remove"
+          ],
+          "properties": {
+            "add": {
+              "type": "object",
+              "patternProperties": {
+                "^.*$": {
+                  "type": "string"
+                }
+              }
+            },
+            "remove": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "python": {
           "type": "object",
           "required": [
             "add",
@@ -836,7 +1106,9 @@
           "manager": {
             "enum": [
               "npm",
-              "composer"
+              "composer",
+              "uv",
+              "pip"
             ]
           },
           "executable": {
@@ -878,7 +1150,9 @@
           "manager": {
             "enum": [
               "npm",
-              "composer"
+              "composer",
+              "uv",
+              "pip"
             ]
           },
           "status": {
@@ -902,6 +1176,7 @@
     "discovery": {
       "type": "object",
       "required": [
+        "project",
         "wordpress",
         "packages",
         "workspaces",
@@ -911,6 +1186,26 @@
         "packageManagers"
       ],
       "properties": {
+        "project": {
+          "enum": [
+            "node",
+            "web-frontend",
+            "nextjs",
+            "php",
+            "laravel",
+            "python",
+            "django",
+            "go",
+            "rust",
+            "tauri",
+            "wails",
+            "macos-app",
+            "wordpress-site",
+            "wordpress-plugin",
+            "wordpress-theme"
+          ],
+          "description": "The preset that fits what the target holds."
+        },
         "wordpress": {
           "type": "object",
           "required": [
@@ -950,7 +1245,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Directories below the root that hold a package.json or composer.json of their own, which the nested layout can set up as packages."
+          "description": "Directories below the root that hold a manifest of their own, which the nested layout can set up as packages: package.json, composer.json, pyproject.toml, setup.py, manage.py, go.mod, Cargo.toml, or an Xcode project."
         },
         "workspaces": {
           "type": "array",
@@ -986,7 +1281,11 @@
               "typescript",
               "css",
               "scss",
-              "php"
+              "php",
+              "python",
+              "go",
+              "rust",
+              "swift"
             ]
           }
         },

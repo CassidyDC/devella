@@ -24,6 +24,8 @@
         "npm",
         "php",
         "composer",
+        "python",
+        "uv",
         "git"
       ],
       "properties": {
@@ -39,12 +41,18 @@
         "composer": {
           "type": "string"
         },
+        "python": {
+          "type": "string"
+        },
+        "uv": {
+          "type": "string"
+        },
         "git": {
           "type": "string"
         }
       },
       "additionalProperties": false,
-      "description": "The lowest version of each program the generated checks and their installs support, such as 24.15.0. PHP and Composer are needed only for the PHP tools."
+      "description": "The lowest version of each program the generated checks and their installs support, such as 24.15.0. PHP and Composer are needed only for the PHP tools, Python only for the Python tools, and uv only when it installs them."
     }
   },
   "additionalProperties": false,

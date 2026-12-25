@@ -61,6 +61,10 @@
     "composer": {
       "add": {},
       "remove": []
+    },
+    "python": {
+      "add": {},
+      "remove": []
     }
   },
   "scripts": [
@@ -124,7 +128,7 @@
     {
       "hook": "pre-commit",
       "name": "markdownlint",
-      "run": "npx --no -- markdownlint-cli2 -- {staged_files}"
+      "run": "node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}"
     },
     {
       "hook": "pre-commit",
@@ -154,7 +158,7 @@
     {
       "hook": "commit-msg",
       "name": "commit-message",
-      "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
+      "run": "node .configra/scripts/commit-msg.mjs --mode plain '{1}'"
     }
   ],
   "prerequisites": [

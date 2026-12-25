@@ -42,6 +42,13 @@
       "details": []
     },
     {
+      "path": ".configra/scripts/php-tool.mjs",
+      "action": "update",
+      "ownership": "file",
+      "reason": "Runs Composer-installed PHP tools the same way on every platform",
+      "details": []
+    },
+    {
       "path": ".configra/state.json",
       "action": "update",
       "ownership": "state",
@@ -122,6 +129,10 @@
     "composer": {
       "add": {},
       "remove": []
+    },
+    "python": {
+      "add": {},
+      "remove": []
     }
   },
   "scripts": [
@@ -185,7 +196,7 @@
     {
       "hook": "pre-commit",
       "name": "markdownlint",
-      "run": "npx --no -- markdownlint-cli2 -- {staged_files}"
+      "run": "node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}"
     },
     {
       "hook": "pre-commit",
@@ -215,7 +226,7 @@
     {
       "hook": "commit-msg",
       "name": "commit-message",
-      "run": "node .configra/scripts/commit-msg.mjs --mode conventional {1}"
+      "run": "node .configra/scripts/commit-msg.mjs --mode conventional '{1}'"
     }
   ],
   "prerequisites": [
@@ -346,7 +357,7 @@
     {
       "phase": "apply",
       "status": "done",
-      "message": "Wrote 8 files."
+      "message": "Wrote 9 files."
     },
     {
       "phase": "install",

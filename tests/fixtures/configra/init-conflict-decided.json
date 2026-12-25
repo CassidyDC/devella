@@ -42,6 +42,13 @@
       "details": []
     },
     {
+      "path": ".configra/scripts/staged-files.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Passes staged files as exact paths to the tools that read globs",
+      "details": []
+    },
+    {
       "path": ".configra/state.json",
       "action": "create",
       "ownership": "state",
@@ -146,6 +153,14 @@
         },
         {
           "kind": "add-line",
+          "target": "npm-shrinkwrap.json"
+        },
+        {
+          "kind": "add-line",
+          "target": "pnpm-lock.yaml"
+        },
+        {
+          "kind": "add-line",
           "target": "composer.lock"
         },
         {
@@ -247,17 +262,17 @@
         {
           "kind": "set-field",
           "target": "/devDependencies/@wordpress~1eslint-plugin",
-          "value": "^28.2.0"
+          "value": "^30.0.1"
         },
         {
           "kind": "set-field",
           "target": "/devDependencies/stylelint",
-          "value": "^17.16.0"
+          "value": "^18.1.0"
         },
         {
           "kind": "set-field",
           "target": "/devDependencies/@wordpress~1stylelint-config",
-          "value": "^27.2.0"
+          "value": "^28.0.1"
         },
         {
           "kind": "set-field",
@@ -329,15 +344,19 @@
         "@wordpress/prettier-config": "^5.2.0",
         "markdownlint-cli2": "^0.24.2",
         "eslint": "^10.15.0",
-        "@wordpress/eslint-plugin": "^28.2.0",
-        "stylelint": "^17.16.0",
-        "@wordpress/stylelint-config": "^27.2.0",
+        "@wordpress/eslint-plugin": "^30.0.1",
+        "stylelint": "^18.1.0",
+        "@wordpress/stylelint-config": "^28.0.1",
         "stylelint-scss": "^7.5.0",
         "lefthook": "^2.2.2"
       },
       "remove": []
     },
     "composer": {
+      "add": {},
+      "remove": []
+    },
+    "python": {
       "add": {},
       "remove": []
     }
@@ -388,7 +407,7 @@
     {
       "hook": "pre-commit",
       "name": "markdownlint",
-      "run": "npx --no -- markdownlint-cli2 -- {staged_files}"
+      "run": "node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}"
     },
     {
       "hook": "pre-commit",
@@ -403,7 +422,7 @@
     {
       "hook": "commit-msg",
       "name": "commit-message",
-      "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
+      "run": "node .configra/scripts/commit-msg.mjs --mode plain '{1}'"
     }
   ],
   "prerequisites": [
@@ -468,17 +487,17 @@
     {
       "code": "SELECTION_TOOL_NOTHING_TO_CHECK",
       "severity": "warning",
-      "message": "php -l has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run that gives it something to check sets it up."
+      "message": "php -l has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run sets it up once that changes."
     },
     {
       "code": "SELECTION_TOOL_NOTHING_TO_CHECK",
       "severity": "warning",
-      "message": "PHP_CodeSniffer has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run that gives it something to check sets it up."
+      "message": "PHP_CodeSniffer has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run sets it up once that changes."
     },
     {
       "code": "SELECTION_TOOL_NOTHING_TO_CHECK",
       "severity": "warning",
-      "message": "PHPStan has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run that gives it something to check sets it up."
+      "message": "PHPStan has nothing to check because it checks only selected plugins and themes, and none is selected. Configra leaves it out of the setup but keeps it in the saved tool list, so a later run sets it up once that changes."
     },
     {
       "code": "PLAN_LINE_ENDINGS_RENORMALIZE",
@@ -527,7 +546,7 @@
     {
       "phase": "apply",
       "status": "done",
-      "message": "Wrote 18 files."
+      "message": "Wrote 19 files."
     },
     {
       "phase": "install",
