@@ -106,8 +106,9 @@ A stage is done when its "Done when" line holds and the [checks](#checks) pass.
 This needs nothing from Configra. It comes first so the candidate run tests the final code.
 
 1. [x] **Adopt this plan.** Move the integration plan to `docs/plans/archive/` with a status line that points here. Update the links in `AGENTS.md`, `README.md`, `cli-restructure.md`, `architecture.md`, and this plan, and set this plan's status. Leave the names of the Mac's other VMs out of the archived copy, because the repository is public.
-2. [ ] **Push the existing commits,** if question 2 is answered yes, and wait for CI to pass.
-3. [ ] **Merge `origin/main` into the branch.** Keep the branch's `README.md` and add the License section from `main`.
+2. [x] **Push the existing commits,** if question 2 is answered yes, and wait for CI to pass.
+   - Done on 2026-12-25. CI passed on `bed6e06`, on Node.js 24.15.0 and the latest release.
+3. [x] **Merge `origin/main` into the branch.** Keep the branch's `README.md` and add the License section from `main`.
 4. [ ] **Stop hiding warnings about other tools.** For a site without packages, `reportDiagnostics` in `src/install/tooling.js` replaces every `SELECTION_TOOL_NOTHING_TO_CHECK` warning with one line about PHP. Configra also uses that code for tools that have nothing to do with PHP, and it added more of them after `7ef77c0`. So a user who selected one isn't told why it's missing.
    - Without packages, every selected PHP tool reports that warning. So hide the warnings only when there are no more of them than PHP tools in the result's `selections.tools`: `php-lint`, `phpcs`, `php-compatibility`, and `phpstan`. Otherwise print them all. This still reads no message text.
    - Add a unit test with one extra warning, and update the architecture document.
