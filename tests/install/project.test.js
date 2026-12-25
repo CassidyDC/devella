@@ -333,6 +333,21 @@ test("filesystem preparation preserves files and supports disabled or root-level
   await prepareFilesystem(rootLogs);
 });
 
+test("a new composer.json names no package and no license", async (t) => {
+  const ctx = await context(t);
+
+  await preflight(ctx);
+  await prepareComposer(ctx);
+  const composer = JSON.parse(await readFile(path.join(ctx.rootDir, "composer.json"), "utf8"));
+
+  assert.deepEqual(composer, {
+    description: "Local WordPress development server with DDEV.",
+    require: { php: ">=8.4" },
+    extra: { "wordpress-install-dir": "wordpress" },
+    config: { "allow-plugins": { "roots/wordpress-core-installer": true } },
+  });
+});
+
 test("Composer merges existing settings and installs from the lock on reruns", async (t) => {
   const ctx = await context(t);
 

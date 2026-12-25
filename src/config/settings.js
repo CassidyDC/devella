@@ -193,8 +193,8 @@ export function createSettingsSchema(rootDir, environment = defaultEnvironment) 
     }),
     customNamespace: input(`Custom ${kind} namespace:`, {
       validate: validateNamespace,
-      initial: (settings) => `CassidyDC\\${generateNamespaceFromName(settings[kind].customName)}`,
-      hint: "Use a PHP namespace beginning with a capitalized vendor name.",
+      initial: (settings) => generateNamespaceFromName(settings[kind].customName),
+      hint: `Start with your capitalized vendor name to avoid clashes, for example CassidyDC\\My${kind === "theme" ? "Theme" : "Plugin"}.`,
       enabled: (settings) => settings[kind].custom && settings[kind].useNamespace,
     }),
     customFunctionPrefix: input(`Custom ${kind} function prefix:`, {
