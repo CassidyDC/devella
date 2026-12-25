@@ -79,3 +79,7 @@ Unit tests use temporary projects and simulated external commands, so they do no
 See the [CLI reference](docs/references/generated/cli.md), [refactor changes](docs/references/generated/changes.md), [architecture](docs/references/generated/architecture.md), the [v3 release plan](docs/plans/generated/v3-release-plan.md), and the completed [CLI restructure](docs/plans/archive/cli-restructure.md) and [Configra integration](docs/plans/archive/configra-integration-plan.md) plans. Historical shell scripts and early CLI design notes are kept in [the archive](docs/archive/README.md).
 
 Report issues in the [GitHub repository](https://github.com/CassidyDC/devella/issues).
+
+## License
+
+Devella is available under the [MIT License](LICENSE).
