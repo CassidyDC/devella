@@ -663,25 +663,6 @@ async function configureTarget(context, target, applied, onApplied) {
 }
 
 /**
- * Delete a standalone child's `composer.json` before its first run when nothing is left in it.
- * Configra takes its own fields out of the file when the child leaves child-local tooling, which leaves `{}` when
- * Configra created it. An empty object has no indentation to keep, so Configra would fill it with two spaces, and
- * the child's Prettier check, which expects tabs, would fail. It creates a missing file with the right ones.
- *
- * @param {import("./run.js").InstallContext} context Project root.
- * @param {ToolingTarget} target Standalone child.
- * @returns {Promise<void>} Resolves once an empty file is gone. Any other file is left alone.
- */
-async function removeEmptyComposerFile({ rootDir }, target) {
-  if ((await readOptionalFile(await assertProjectPath(rootDir, `${target.path}/${selectionsPath}`))) !== null) return;
-
-  const file = await assertProjectPath(rootDir, `${target.path}/composer.json`);
-  const text = await readOptionalFile(file);
-
-  if (text !== null && /^\uFEFF?\s*\{\s*\}\s*$/.test(text)) await rm(file);
-}
-
-/**
  * List the children that had tooling of their own until a run removed it.
  *
  * @param {object} document Configra's result document.
@@ -817,7 +798,6 @@ export async function setupTooling(context) {
   const reused = await configureSite(context, await siteTarget(context, applied), applied);
 
   for (const target of standaloneTargets(context)) {
-    await removeEmptyComposerFile(context, target);
     const outcome = await configureTarget(context, target, applied[target.path]);
 
     if (outcome === "configured" && reused.includes(target.path)) {

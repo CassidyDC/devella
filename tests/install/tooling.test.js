@@ -532,37 +532,6 @@ test("a child that moves from child-local tooling to standalone keeps the files 
   assert.match(printed(interrupted.events), /check-plugin wasn't made a standalone project yet.*Keep the files/);
 });
 
-test("a composer.json that Configra emptied is deleted before a standalone child's first run", async (t) => {
-  /**
-   * Set up the standalone plugin with a `composer.json` of its own.
-   *
-   * @param {string} text The file's content before the stage.
-   * @param {boolean} [again=false] Whether the plugin already has Configra's saved selections.
-   * @returns {Promise<string|null>} The file's content after the stage, or null when it's gone.
-   */
-  const composerAfter = async (text, again = false) => {
-    const { context, rootDir } = await stage(t, {
-      overrides: { theme: noChild, tooling: { scope: "Standalone plugin" } },
-      responses: [again ? "update-unchanged" : "init-standalone-plugin"],
-    });
-    const file = path.join(rootDir, pluginPath, "composer.json");
-
-    if (again) {
-      await saveSelections(path.join(rootDir, pluginPath), readFixture("init-standalone-plugin").selections);
-    }
-
-    await writeFile(file, text);
-    await setupTooling(context);
-
-    return readFile(file, "utf8").catch(() => null);
-  };
-
-  for (const empty of ["{}\n", "{}", "{\n}\n"]) assert.equal(await composerAfter(empty), null);
-  assert.equal(await composerAfter('{ "name": "a/b" }\n'), '{ "name": "a/b" }\n');
-  assert.equal(await composerAfter("not JSON"), "not JSON");
-  assert.equal(await composerAfter("{}\n", true), "{}\n");
-});
-
 test("conflicts over files and fields that a scope change makes unnecessary can keep or delete each one", async (t) => {
   const document = readFixture("nested-removal-conflict");
   const saved = { ...savedSiteSelections(), ...readFixture("init-nested").selections };
