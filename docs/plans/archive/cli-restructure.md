@@ -1,6 +1,6 @@
 # Devella v3 CLI restructure
 
-**Status:** Complete. This was Part 1 of the v3 refactor plan; Part 2 continues in the [Configra integration plan](../generated/configra-integration-plan.md). The [architecture](../../references/generated/architecture.md) and [CLI reference](../../references/generated/cli.md) describe the result, and [changes](../../references/generated/changes.md) summarizes its user-visible effects. Those documents are the source of truth; this plan records the goals and decisions.
+**Status:** Complete. This was Part 1 of the v3 refactor plan; Part 2 was the [Configra integration plan](configra-integration-plan.md), and the [v3 release plan](../generated/v3-release-plan.md) finishes the work. The [architecture](../../references/generated/architecture.md) and [CLI reference](../../references/generated/cli.md) describe the result, and [changes](../../references/generated/changes.md) summarizes its user-visible effects. Those documents are the source of truth; this plan records the goals and decisions.
 
 ## Goals
 
