@@ -35,6 +35,13 @@
       "details": []
     },
     {
+      "path": ".configra/phpstan-extensions.php",
+      "action": "create",
+      "ownership": "file",
+      "reason": "The PHPStan extensions that phpstan/extension-installer doesn't load",
+      "details": []
+    },
+    {
       "path": ".configra/phpstan-scan.php",
       "action": "create",
       "ownership": "file",
@@ -46,6 +53,13 @@
       "action": "create",
       "ownership": "file",
       "reason": "PHPStan level 5 analysis of the selected paths",
+      "details": []
+    },
+    {
+      "path": ".configra/scripts/files.mjs",
+      "action": "create",
+      "ownership": "file",
+      "reason": "Finds the files that the other generated helpers check",
       "details": []
     },
     {
@@ -259,6 +273,13 @@
       "details": []
     },
     {
+      "path": "wp-content/plugins/check-plugin/.configra/phpstan-extensions.php",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
       "path": "wp-content/plugins/check-plugin/.configra/phpstan-scan.php",
       "action": "delete",
       "ownership": "file",
@@ -274,6 +295,13 @@
     },
     {
       "path": "wp-content/plugins/check-plugin/.configra/prettier.mjs",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/plugins/check-plugin/.configra/scripts/files.mjs",
       "action": "delete",
       "ownership": "file",
       "reason": "No longer needed by the selected tools",
@@ -387,6 +415,14 @@
         },
         {
           "kind": "remove-line",
+          "target": "npm-shrinkwrap.json"
+        },
+        {
+          "kind": "remove-line",
+          "target": "pnpm-lock.yaml"
+        },
+        {
+          "kind": "remove-line",
           "target": "composer.lock"
         }
       ]
@@ -438,7 +474,7 @@
         {
           "kind": "remove-field",
           "target": "/devDependencies/@wordpress~1eslint-plugin",
-          "previous": "^28.2.0"
+          "previous": "^30.0.1"
         },
         {
           "kind": "remove-field",
@@ -448,7 +484,7 @@
         {
           "kind": "remove-field",
           "target": "/devDependencies/@wordpress~1stylelint-config",
-          "previous": "^27.2.0"
+          "previous": "^28.0.1"
         },
         {
           "kind": "remove-field",
@@ -468,7 +504,7 @@
         {
           "kind": "remove-field",
           "target": "/devDependencies/stylelint",
-          "previous": "^17.16.0"
+          "previous": "^18.1.0"
         },
         {
           "kind": "remove-field",
@@ -549,6 +585,13 @@
       "details": []
     },
     {
+      "path": "wp-content/themes/check-theme/.configra/phpstan-extensions.php",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
       "path": "wp-content/themes/check-theme/.configra/phpstan-scan.php",
       "action": "delete",
       "ownership": "file",
@@ -564,6 +607,13 @@
     },
     {
       "path": "wp-content/themes/check-theme/.configra/prettier.mjs",
+      "action": "delete",
+      "ownership": "file",
+      "reason": "No longer needed by the selected tools",
+      "details": []
+    },
+    {
+      "path": "wp-content/themes/check-theme/.configra/scripts/files.mjs",
       "action": "delete",
       "ownership": "file",
       "reason": "No longer needed by the selected tools",
@@ -677,6 +727,14 @@
         },
         {
           "kind": "remove-line",
+          "target": "npm-shrinkwrap.json"
+        },
+        {
+          "kind": "remove-line",
+          "target": "pnpm-lock.yaml"
+        },
+        {
+          "kind": "remove-line",
           "target": "composer.lock"
         }
       ]
@@ -728,7 +786,7 @@
         {
           "kind": "remove-field",
           "target": "/devDependencies/@wordpress~1eslint-plugin",
-          "previous": "^28.2.0"
+          "previous": "^30.0.1"
         },
         {
           "kind": "remove-field",
@@ -738,7 +796,7 @@
         {
           "kind": "remove-field",
           "target": "/devDependencies/@wordpress~1stylelint-config",
-          "previous": "^27.2.0"
+          "previous": "^28.0.1"
         },
         {
           "kind": "remove-field",
@@ -758,7 +816,7 @@
         {
           "kind": "remove-field",
           "target": "/devDependencies/stylelint",
-          "previous": "^17.16.0"
+          "previous": "^18.1.0"
         },
         {
           "kind": "remove-field",
@@ -834,6 +892,10 @@
         "szepeviktor/phpstan-wordpress": "^2.0.4"
       },
       "remove": []
+    },
+    "python": {
+      "add": {},
+      "remove": []
     }
   },
   "scripts": [
@@ -897,7 +959,7 @@
     {
       "hook": "pre-commit",
       "name": "markdownlint",
-      "run": "npx --no -- markdownlint-cli2 -- {staged_files}"
+      "run": "node .configra/scripts/staged-files.mjs markdownlint-cli2 -- {staged_files}"
     },
     {
       "hook": "pre-commit",
@@ -927,7 +989,7 @@
     {
       "hook": "commit-msg",
       "name": "commit-message",
-      "run": "node .configra/scripts/commit-msg.mjs --mode plain {1}"
+      "run": "node .configra/scripts/commit-msg.mjs --mode plain '{1}'"
     }
   ],
   "prerequisites": [
@@ -1165,7 +1227,7 @@
     {
       "phase": "apply",
       "status": "done",
-      "message": "Wrote 45 files."
+      "message": "Wrote 51 files."
     },
     {
       "phase": "install",

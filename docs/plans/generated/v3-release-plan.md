@@ -121,14 +121,16 @@ Done when: the steps are committed, the Mac's checks pass, and `git merge-tree -
 
 This is the launch gate that step 7 of Configra's `dev/docs/plans/generated/launch-plan.md` waits for. The candidate is `ee7083e`, named on 2026-12-25. Before starting a run, check "Current state" in the same file for a newer one, and wait until Configra's own VM runs have finished.
 
-1. [ ] **Capture the fixtures** with `npm run test:vm -- ubuntu --configra <checkout> --configra-commit <candidate> --only capture`, and commit them.
-2. [ ] **Read what changed for a Devella site.** Compare the new `init` documents with the old ones for new default files, hooks, prerequisites, and install phases. The schema changes known on 2026-12-25 shouldn't need code: Devella reads only the five minimum versions it knows, and its schema validator supports every keyword in those schemas. Between `c12df25` and `ee7083e`, these also changed for a Devella site:
+1. [x] **Capture the fixtures** (2026-12-26, from `ee7083e`) with `npm run test:vm -- ubuntu --configra <checkout> --configra-commit <candidate> --only capture`, and commit them.
+2. [x] **Read what changed for a Devella site** (2026-12-26). Compare the new `init` documents with the old ones for new default files, hooks, prerequisites, and install phases. The schema changes known on 2026-12-25 shouldn't need code: Devella reads only the five minimum versions it knows, and its schema validator supports every keyword in those schemas. Between `c12df25` and `ee7083e`, these also changed for a Devella site:
    - the versions of Stylelint, `@wordpress/stylelint-config`, `@wordpress/eslint-plugin`, and `@wordpress/scripts`;
    - the place of its line in `.gitattributes`, the exclusions of the PHP tools, and the Markdown and commit-message hooks;
    - what a rerun does after an interrupted or failed run, which Devella's own retry relies on;
    - when it refuses a selected package below a symbolic link or in another repository, which is now while planning. A package that a run drops after it became a repository is still refused with `APPLY_UNSAFE_PATH`, as the `update-unsafe-path` capture expects.
 
    Its source at `ee7083e` keeps the flags, the exit codes, the output schema's structure, and every diagnostic code Devella reads, so no code change is expected.
+
+   The captured documents confirm it. Every status, exit code, install phase, and default selection is the same as at `7ef77c0`, apart from the number of files written. A site gets three new files, `.configra/scripts/staged-files.mjs`, `.configra/scripts/files.mjs`, and `.configra/phpstan-extensions.php`, and the newer Stylelint and WordPress packages. The version document adds minimums for `python` and `uv`, which Devella ignores because its sites select no Python tool. Only the unit test that lists the minimums changed.
 
 3. [x] **Remove the empty `composer.json` workaround.** Done on 2026-12-26, before the capture, because it needs no VM. Configra fixed the defect in `c12df25`, which `ee7083e` contains, and no release without the fix will exist. Delete `removeEmptyComposerFile` from `src/install/tooling.js`, its unit test, and its sentence in the architecture document. The contract test's two moves from child-local tooling to standalone check in step 4 that the fix is enough. If they fail, restore the function and tell Configra's agent.
 4. [ ] **Run every check** on that commit: `npm run test:vm -- --configra <checkout> --configra-commit <candidate>`, then on the Mac `npm run test:install` and `npm run test:install -- --force-failure`.
