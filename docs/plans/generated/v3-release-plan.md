@@ -208,3 +208,7 @@ Recorded on 2026-12-25 by the owner.
 - **Early push.** The commits up to `bed6e06` are pushed without a VM run.
 - **Composer manifest.** The `composer.json` Devella creates has no `name` and no `license`, because they described Devella and not the user's site.
 - **Namespace suggestion.** `CassidyDC` is only an example of a vendor name in the namespace question, never part of its default answer.
+
+Recorded on 2026-12-26 by Devella's agent.
+
+- **No automatic updates in the Ubuntu VM.** `scripts/test-vm.js` turns them off before it installs anything, along with the service restarts after an install. Configra's agent traced two lost VM connections in its own Ubuntu runs to an update that restarted the guest agent, and Devella's runs use the same image and the same kind of connection. The first run of stage 6b tests the change here.

@@ -202,6 +202,11 @@ const targets = [
     capture: true,
     provision: [
       "export DEBIAN_FRONTEND=noninteractive",
+      // Ubuntu's automatic updates start at a random time after boot. They, and the service restarts after an
+      // install, can restart the guest agent, which ends the `tart exec` connection the tests run through.
+      "export NEEDRESTART_SUSPEND=1",
+      "sudo systemctl mask --now apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service",
+      "sudo systemctl mask --now unattended-upgrades.service",
       "sudo mkdir -p /mnt/shared",
       "mountpoint -q /mnt/shared || sudo mount -t virtiofs com.apple.virtio-fs.automount /mnt/shared",
       "sudo -E apt-get update -qq",
