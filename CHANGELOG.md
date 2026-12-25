@@ -19,6 +19,7 @@
 - Never save the administrator username or email in `devella-config.json`, which is meant to be committed; the wizard asks for them on every run, like the password.
 - Check for PHP 8.4 or later on the host in preflight, before anything is written. Composer runs with the host's PHP, and the `composer.json` Devella creates requires PHP 8.4.
 - Configure new DDEV projects with PHP 8.4, require DDEV 1.24.0 or later, and leave an existing project's `php_version` unchanged.
+- Create `composer.json` without a package name or license, which used to be Devella's own.
 - Write `composer.json` and `devella-config.json` only when their content changes, keeping each file's indentation, line endings, and byte-order mark. Files that start with a byte-order mark are read, as npm, Composer, and Configra read them.
 - Added `git` and `tooling` sections to the saved configuration, validated like the other known sections. The tooling questions are asked only when Configra can be found.
 - Open the WordPress admin dashboard at the end of the install, after the tooling stage, and only when every stage succeeded.

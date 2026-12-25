@@ -88,7 +88,21 @@ test("conditional prompts skip stale disabled values and resolve dependent defau
     "customNamespace",
   ]);
   assert.equal(result.theme.customSlug, "my-theme");
-  assert.equal(result.theme.customNamespace, "CassidyDC\\MyTheme");
+  assert.equal(result.theme.customNamespace, "MyTheme");
+});
+
+test("the namespace question shows a vendor name only as an example", () => {
+  const schema = createSettingsSchema("/tmp/test-site");
+
+  for (const [kind, example] of [
+    ["theme", "CassidyDC\\MyTheme"],
+    ["plugin", "CassidyDC\\MyPlugin"],
+  ]) {
+    const { hint, initial } = schema[kind].customNamespace;
+
+    assert.ok(hint.includes(example), hint);
+    assert.equal(initial({ [kind]: { customName: "Site Tools" } }), "SiteTools");
+  }
 });
 
 test("normalization rejects invalid saved values, choices, and paths", () => {
