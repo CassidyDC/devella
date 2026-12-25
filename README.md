@@ -1,9 +1,9 @@
-# DDEV WordPress Setup Script
+# Devella
 
-This installation script automatically sets up a development Docker server with DDEV and installs a WordPress site with clean defaults on that server.
+Devella is an installation script that automatically sets up a development Docker server with DDEV and installs a WordPress site with clean defaults on that server. It was previously named DDEV Local WP Setup.
 
 > [!NOTE]
-> The following software must be installed for the `ddev-local-wp-setup` package to work:
+> The following software must be installed for Devella to work:
 >
 > 1. [DDEV](https://ddev.com/) - Install with homebrew: `brew install ddev/ddev/ddev`.
 > 2. [Orbstack](https://orbstack.dev/) (or another Docker provider) - Install with homebrew: `brew install orbstack docker`.
@@ -12,7 +12,7 @@ This installation script automatically sets up a development Docker server with 
 
 ## Quick Start
 
-1. Clone this [repo](https://github.com/cassidydc/ddev-local-wp-setup) to your (preferably empty) project's root directory with the command: **`git clone git@github.com:cassidydc/ddev-local-wp-setup.git`**
+1. Clone this [repo](https://github.com/CassidyDC/devella) to your (preferably empty) project's root directory with the command: **`git clone git@github.com:CassidyDC/devella.git ddev-local-wp-setup`**. Keep the _ddev-local-wp-setup_ directory name, since the script looks for its files there.
 2. Customize the script's configuration settings at: _ddev-local-wp-setup/config.sh_
 3. Run the installation script in your project's root directory with the command: **`ddev-local-wp-setup/install.sh`**
 4. Delete the _ddev-local-wp-setup_ directory after successfully running the installation script
@@ -26,8 +26,8 @@ This script automatically sets up the following:
 
 -   Configures and starts the [DDEV](https://ddev.com/) Docker containers with a WordPress development server.
 -   Installs a clean WordPress site with the default pages, posts, comments, plugins, themes, welcome panel and dashboard widgets removed (with the exception of the latest official default theme as a fallback).
--   (Optional) Downloads and installs the [CassidyDC Toolset Dev WP Dev WP](https://github.com/CassidyDC/toolset-dev-wp).
--   (Optional) Downloads, installs, and activates the [CassidyDC WP Starter Block Theme](https://github.com/CassidyDC/cassidydc-wp-starter-block-theme).
+-   (Optional) Downloads and installs the [CassidyDC Toolset Dev WP](https://github.com/CassidyDC/cassidydc-toolset-dev-wp).
+-   (Optional) Downloads, installs, and activates [Fondstart](https://github.com/CassidyDC/fondstart), a starter Block Theme.
 -   (Optional) Installs the [All-in-One WP Migration plugin](https://wordpress.org/plugins/all-in-one-wp-migration/).
 -   (Optional) Installs the [All-in-One WP Migration Unlimited Extension plugin](https://servmask.com/products/unlimited-extension).
     -   _The setup for this plugin is set to `false` by default since it's a paid plugin and is installed from your local machine. If you have this plugin, you can turn the installation on in the `config.sh` file by changing `INSTALL_WP_PLUGIN_AIOMUE_LOCAL` to `true` and updating the path to your zip file._
@@ -37,4 +37,8 @@ This script automatically sets up the following:
 
 ## Found an Issue?
 
-If you come across any issues, please report them in the [GitHub Repo](https://github.com/cassidydc/ddev-local-wp-setup/issues).
+If you come across any issues, please report them in the [GitHub Repo](https://github.com/CassidyDC/devella/issues).
+
+## License
+
+Devella is available under the [MIT License](LICENSE).
