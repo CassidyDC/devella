@@ -1,7 +1,7 @@
 # Devella identity
 
-- Revision: 1, waiting for Jacob's approval. Don't use the files until then.
-- Scope: two separate marks, the Notch symbol and the Orbit wordmark, each in a positive and a reversed version. There is no combined logo, palette, app icon, or favicon.
+- Revision: 1, approved by Jacob on December 27, 2026, at commit `6ebe01a`. The README uses both marks.
+- Scope: two separate marks, the Notch symbol and the Orbit wordmark, each in a positive and a reversed version. There is no combined logo file, palette, app icon, or favicon.
 - Master: `assets/design/logos/devella.sketch`, document ID `CC54EC8F-2C83-46DD-8BF1-5D3CBF11A0DB`. The Approved page has one frame for each version. The Construction page has the same paths over their guide lines.
 
 ## The marks
@@ -30,15 +30,16 @@ Each version is an SVG and a transparent PNG in `assets/images/logos/`. The symb
 - **Which mark:** use the wordmark where the name isn't already written, such as a page header. Use the symbol beside the name in text, or where the wordmark would be under 24 px high.
 - **Clear space:** a quarter of the mark's height on every side. At 24 px high, that is 6 px. In a list row, 8 px between the symbol and its label is enough.
 - **Color:** one flat color, charcoal or white.
-- **Accessible name:** Devella. Where the name is written beside the symbol, hide the symbol from screen readers so the name is read once.
+- **Side by side:** where both marks appear, as in the README heading, put the symbol on the left and center the two on one line. Make the symbol 1.28 times the wordmark's height and leave a gap of about 0.39 times that height. In the README the symbol is 62 px high, the wordmark is 48 px, and the gap is about 18 px.
+- **Accessible name:** Devella. Where the name or the wordmark is beside the symbol, hide the symbol from screen readers so the name is read once.
 - **In text:** write Devella with a capital D. The command is `devella`.
 
-![The symbol in a project list, and the wordmark in a documentation header and a README heading, in light and dark](assets/placements@2x.png)
+![The symbol in a project list, the wordmark in a documentation header, and both in the README heading, in light and dark](assets/placements@2x.png)
 
 ## Don't
 
 - Stretch, crop, rotate, or mirror a mark.
 - Fill the notch, or the gap beside the stem.
 - Type the name in a font in place of the wordmark, or change its letter spacing.
-- Lock the symbol and wordmark together as one logo. That arrangement hasn't been designed.
+- Merge the symbol and wordmark into one file, or stack them. Only the side-by-side arrangement is in use.
 - Add an outline, a gradient, a shadow, or a second color.

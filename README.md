@@ -1,4 +1,14 @@
-# Devella
+<!-- markdownlint-disable MD033 MD041 -->
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/images/logos/devella-symbol-reversed.svg">
+    <img src="assets/images/logos/devella-symbol-positive.svg" alt="" height="62" align="middle"></picture>&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/images/logos/devella-wordmark-reversed.svg">
+    <img src="assets/images/logos/devella-wordmark-positive.svg" alt="Devella" height="48" align="middle">
+  </picture>
+</h1>
+<!-- markdownlint-enable MD033 MD041 -->
 
 An interactive JavaScript CLI for creating a local WordPress development site with DDEV. WordPress core lives in its own directory, while themes, plugins, and uploads stay in the project's `wp-content` directory.
 
