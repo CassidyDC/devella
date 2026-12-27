@@ -137,7 +137,7 @@ This is the launch gate that step 7 of Configra's `dev/docs/plans/generated/laun
 3. [x] **Remove the empty `composer.json` workaround.** Done on 2026-12-26, before the capture, because it needs no VM. Configra fixed the defect in `428c814`, which `c0ab106` contains, and no release without the fix will exist. Delete `removeEmptyComposerFile` from `src/install/tooling.js`, its unit test, and its sentence in the architecture document. The contract test's two moves from child-local tooling to standalone check in step 4 that the fix is enough. If they fail, restore the function and tell Configra's agent.
 4. [x] **Run every check** (2026-12-26 on `c0ab106`, 2026-12-27 on `9014e04`) on that commit: `npm run test:vm -- --configra <checkout> --configra-commit <candidate>`, then on the Mac `npm run test:install` and `npm run test:install -- --force-failure`.
 5. [x] **Record and push** (2026-12-26 for `c0ab106`, 2026-12-27 for `9014e04`). Add the candidate, Devella's tested commit, and the date here. Push, and wait for CI to pass.
-6. [x] **Hand over** (2026-12-26 for `c0ab106`, 2026-12-27 for `9014e04`). Tell the owner that the stage passed, and give Configra's agent the tested Devella commit. Its agent then runs the gate with the packed tarball.
+6. [ ] **Hand over** (done for `c0ab106` on 2026-12-26; for `9014e04`, the owner was told on 2026-12-27 and Configra's agent wasn't yet). Tell the owner that the stage passed, and give Configra's agent the tested Devella commit. Its agent then runs the gate with the packed tarball.
 
 Done when: every VM task and the Mac's full install pass on the candidate, and CI passes on the pushed branch.
 
