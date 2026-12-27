@@ -31,7 +31,8 @@ Each version is an SVG and a transparent PNG in `assets/images/logos/`. The symb
 - **Clear space:** a quarter of the mark's height on every side. At 24 px high, that is 6 px. In a list row, 8 px between the symbol and its label is enough.
 - **Color:** one flat color, charcoal or white.
 - **Side by side:** where both marks appear, as in the README heading, put the symbol on the left and center the two on one line. Make the symbol 1.28 times the wordmark's height and leave a gap of about 0.39 times that height. In the README the symbol is 62 px high, the wordmark is 48 px, and the gap is about 20 px on GitHub. The gap is made of spaces, so it varies with the font.
-- **README files:** the reversed files use a full web address, because Orca's preview can't find a dark-mode image by its path in the project. The address names commit `9992fa3`, since the files aren't on `main` yet. Point it to `main` after v3 is merged.
+- **README files:** the README uses its own PNGs, `devella-readme-symbol-*@2x.png` and `devella-readme-wordmark-*@2x.png`. Browsers draw an SVG's curves roughly on standard-density screens, and the PNGs stay smooth. They are made for heights of 62 px and 48 px, so don't use them at other sizes.
+- **README addresses:** the reversed files use a full web address, because Orca's preview can't find a dark-mode image by its path in the project. The address names commit `2a1aca7`, since the files aren't on `main` yet. Point it to `main` after v3 is merged.
 - **Accessible name:** Devella. Where the name or the wordmark is beside the symbol, hide the symbol from screen readers so the name is read once.
 - **In text:** write Devella with a capital D. The command is `devella`.
 

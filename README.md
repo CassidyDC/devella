@@ -1,11 +1,11 @@
 <!-- markdownlint-disable MD033 MD041 -->
 <h1>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CassidyDC/devella/9992fa3ab7b3f07e7a2356bfbdfe4031bac028f0/assets/images/logos/devella-symbol-reversed.svg">
-    <img src="assets/images/logos/devella-symbol-positive.svg" alt="" height="62" align="middle"></picture>&nbsp;&nbsp;
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CassidyDC/devella/2a1aca7fe5d6f47247b5e0185e2bb070b3aa6954/assets/images/logos/devella-readme-symbol-reversed@2x.png">
+    <img src="assets/images/logos/devella-readme-symbol-positive@2x.png" alt="" height="62" align="middle"></picture>&nbsp;&nbsp;
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CassidyDC/devella/9992fa3ab7b3f07e7a2356bfbdfe4031bac028f0/assets/images/logos/devella-wordmark-reversed.svg">
-    <img src="assets/images/logos/devella-wordmark-positive.svg" alt="Devella" height="48" align="middle">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CassidyDC/devella/2a1aca7fe5d6f47247b5e0185e2bb070b3aa6954/assets/images/logos/devella-readme-wordmark-reversed@2x.png">
+    <img src="assets/images/logos/devella-readme-wordmark-positive@2x.png" alt="Devella" height="48" align="middle">
   </picture>
 </h1>
 <!-- markdownlint-enable MD033 MD041 -->
