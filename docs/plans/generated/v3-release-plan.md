@@ -2,7 +2,7 @@
 
 This plan takes `v3.0-refactor` from its current state to a merged, published release. It covers what the [Configra integration plan](../archive/configra-integration-plan.md) left open, which is the run on Configra's release candidate and stage 7, and adds what no plan covered: preparing the branch, merging it into `main`, and releasing it.
 
-**Status:** The owner approved this plan on 2026-12-25 and started stages 6a and 6b. Stage 6a was done that day. Stage 6b passed on 2026-12-26, with Devella's `b357e15` and Configra's release candidate `c0ab106`. Configra named a new candidate, `9014e04`, on 2026-12-27, and the owner approved repeating stage 6b on it that day. Stage 7 waits for Configra `0.1.0` on npm. This is the working plan, and the Configra integration plan is archived.
+**Status:** The owner approved this plan on 2026-12-25 and started stages 6a and 6b. Stage 6a was done that day. Stage 6b passed on 2026-12-26, with Devella's `b357e15` and Configra's release candidate `c0ab106`. Configra named a new candidate, `9014e04`, on 2026-12-27. The owner approved repeating stage 6b on it, and it passed that day with Devella's `e9abee4`. Stage 7 waits for Configra `0.1.0` on npm. This is the working plan, and the Configra integration plan is archived.
 
 The stage numbers continue from the integration plan, because Configra's plans refer to Devella's stage 6 and stage 7 by number. The [architecture document](../../references/generated/architecture.md) and the [CLI reference](../../references/generated/cli.md) describe how the finished stages work, so this plan doesn't repeat their design.
 
@@ -135,9 +135,9 @@ This is the launch gate that step 7 of Configra's `dev/docs/plans/generated/laun
    Nothing changed between `c0ab106` and `9014e04`. All 33 captured documents are the same, and only the commit in `source.json` differs.
 
 3. [x] **Remove the empty `composer.json` workaround.** Done on 2026-12-26, before the capture, because it needs no VM. Configra fixed the defect in `428c814`, which `c0ab106` contains, and no release without the fix will exist. Delete `removeEmptyComposerFile` from `src/install/tooling.js`, its unit test, and its sentence in the architecture document. The contract test's two moves from child-local tooling to standalone check in step 4 that the fix is enough. If they fail, restore the function and tell Configra's agent.
-4. [ ] **Run every check** (passed on `c0ab106` on 2026-12-26) on that commit: `npm run test:vm -- --configra <checkout> --configra-commit <candidate>`, then on the Mac `npm run test:install` and `npm run test:install -- --force-failure`.
-5. [ ] **Record and push** (done for `c0ab106` on 2026-12-26). Add the candidate, Devella's tested commit, and the date here. Push, and wait for CI to pass.
-6. [ ] **Hand over** (done for `c0ab106` on 2026-12-26). Tell the owner that the stage passed, and give Configra's agent the tested Devella commit. Its agent then runs the gate with the packed tarball.
+4. [x] **Run every check** (2026-12-26 on `c0ab106`, 2026-12-27 on `9014e04`) on that commit: `npm run test:vm -- --configra <checkout> --configra-commit <candidate>`, then on the Mac `npm run test:install` and `npm run test:install -- --force-failure`.
+5. [x] **Record and push** (2026-12-26 for `c0ab106`, 2026-12-27 for `9014e04`). Add the candidate, Devella's tested commit, and the date here. Push, and wait for CI to pass.
+6. [x] **Hand over** (2026-12-26 for `c0ab106`, 2026-12-27 for `9014e04`). Tell the owner that the stage passed, and give Configra's agent the tested Devella commit. Its agent then runs the gate with the packed tarball.
 
 Done when: every VM task and the Mac's full install pass on the candidate, and CI passes on the pushed branch.
 
@@ -217,3 +217,7 @@ Recorded on 2026-12-26 by Devella's agent.
 
 - **No automatic updates in the Ubuntu VM.** `scripts/test-vm.js` turns them off before it installs anything, along with the service restarts after an install. Configra's agent traced two lost VM connections in its own Ubuntu runs to an update that restarted the guest agent, and Devella's runs use the same image and the same kind of connection. The first run of stage 6b tests the change here.
 - **Stage 6b passed.** Devella's `b357e15` passed on Configra's `c0ab106`. In both VMs, that covers the unit tests, the package check, and all 24 contract cases. The Ubuntu VM also ran the full installs, including the seven with tooling. On the Mac, the full install and its forced failure passed, and [CI passed](https://github.com/CassidyDC/devella/actions/runs/51844496981) on Node 24.15.0 and the latest release. The child-local moves to standalone pass without the empty `composer.json` workaround. Configra's agent then reported that the same VM run also passed in both VMs with the packed Configra `0.1.0`, built from `c0ab106`, whose SHA-256 is `4a1485137c4b70f1d3270a6fc048ee197cd2a3b730202ddd60e2a57a9d186403`. A new Configra candidate would repeat this stage.
+
+Recorded on 2026-12-27 by Devella's agent.
+
+- **Stage 6b passed on the new candidate.** The owner approved the repeat. Devella's `e9abee4` passed on Configra's `9014e04264a7b1aa55ff237c6394a7c6a2f54c45`. In both VMs, that covers the unit tests, the package check, and all 24 contract cases. The Ubuntu VM also ran the full installs, including the seven with tooling. On the Mac, the full install and its forced failure passed, and [CI passed](https://github.com/CassidyDC/devella/actions/runs/52073911607) on Node 24.15.0 and the latest release. The site Devella creates is the same as at `b357e15`: no code changed, and neither did any captured document. Configra's agent still has to run Devella's VM tests on the packed candidate.
