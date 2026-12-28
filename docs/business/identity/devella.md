@@ -1,6 +1,6 @@
 # Devella identity
 
-- Revision: 2, December 28, 2026. It adds the stacked logo, which Jacob asked for as the README header. Revision 1, the two separate marks, was approved by Jacob on December 27, 2026, at commit `6ebe01a`.
+- Revision: 2, approved by Jacob on December 28, 2026, at commit `e3f7ae8`. It adds the stacked logo, which Jacob asked for as the README header. Revision 1, the two separate marks, was approved by Jacob on December 27, 2026, at commit `6ebe01a`.
 - Scope: the Notch symbol, the Orbit wordmark, and a stacked logo that combines them, each in a positive and a reversed version. There is no palette, app icon, or favicon.
 - Master: `assets/design/logos/devella.sketch`, document ID `CC54EC8F-2C83-46DD-8BF1-5D3CBF11A0DB`. The Approved page has one frame for each version. The Construction page has the same paths over their guide lines. The stacked logo is built from the SVG files and has no frame in the master.
 
