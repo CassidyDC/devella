@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD033 MD041 -->
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CassidyDC/devella/dde82b97a9c8e79e9dbe96361c1dc9f0db69c33c/assets/images/logos/devella-readme-stacked-reversed@2x.png">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CassidyDC/devella/1dc448f05566da5f0cce6dfcc478d3a1696fe28b/assets/images/logos/devella-readme-stacked-reversed@2x.png">
     <img src="assets/images/logos/devella-readme-stacked-positive@2x.png" alt="Devella" height="170">
   </picture>
 </h1>

@@ -1,6 +1,6 @@
 # Devella identity
 
-- Revision: 2, approved by Jacob on December 28, 2026, at commit `e3f7ae8`. It adds the stacked logo, which Jacob asked for as the README header. Revision 1, the two separate marks, was approved by Jacob on December 27, 2026, at commit `6ebe01a`.
+- Revision: 2, approved by Jacob on December 28, 2026, at commit `17148ff`. It adds the stacked logo, which Jacob asked for as the README header. Revision 1, the two separate marks, was approved by Jacob on December 27, 2026, at commit `223027c`.
 - Scope: the Notch symbol, the Orbit wordmark, and a stacked logo that combines them, each in a positive and a reversed version. There is no palette, app icon, or favicon.
 - Master: `assets/design/logos/devella.sketch`, document ID `CC54EC8F-2C83-46DD-8BF1-5D3CBF11A0DB`. The Approved page has one frame for each version. The Construction page has the same paths over their guide lines. The stacked logo is built from the SVG files and has no frame in the master.
 
@@ -38,7 +38,7 @@ Each version is an SVG and a transparent PNG in `assets/images/logos/`. The symb
 - **Color:** one flat color, charcoal or white.
 - **Side by side:** where both marks appear on one line, put the symbol on the left and center the two vertically. Make the symbol 1.28 times the wordmark's height and leave a gap of about 0.39 times that height.
 - **README files:** the README uses its own PNGs, `devella-readme-stacked-*@2x.png`. Browsers draw an SVG's curves roughly on standard-density screens, and the PNGs stay smooth. They are made for a height of 170 px, with a 95 px symbol, a 27 px gap, and a 48 px wordmark, so don't use them at other sizes. The separate `devella-readme-symbol-*` and `devella-readme-wordmark-*` PNGs are from the earlier side-by-side heading, at 62 px and 48 px.
-- **README address:** the reversed file uses a full web address, because Orca's preview can't find a dark-mode image by its path in the project. The address names commit `dde82b9`, since the file isn't on `main` yet. Point it to `main` after v3 is merged.
+- **README address:** the reversed file uses a full web address, because Orca's preview can't find a dark-mode image by its path in the project. The address names commit `1dc448f`, since the file isn't on `main` yet. Point it to `main` after v3 is merged.
 - **Accessible name:** Devella. Where the name or the wordmark is beside the symbol, hide the symbol from screen readers so the name is read once.
 - **In text:** write Devella with a capital D. The command is `devella`.
 
