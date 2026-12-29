@@ -4,6 +4,8 @@ This plan takes `v3.0-refactor` from its current state to a merged, published re
 
 **Status:** The owner approved this plan on 2026-12-25 and started stages 6a and 6b. Stage 6a was done that day. Stage 6b passed on 2026-12-26, with Devella's `b357e15` and Configra's release candidate `c0ab106`. Configra named a new candidate, `9014e04`, on 2026-12-27. The owner approved repeating stage 6b on it, and it passed that day with Devella's `e9abee4`. Stage 7 waits for Configra `0.1.0` on npm. This is the working plan, and the Configra integration plan is archived.
 
+**New commit IDs:** On 2026-12-29, this branch and Configra's `refactor` were rebuilt to leave out files that don't belong in a public repository. Configra's commits since 2026-11-23 and Devella's since 2026-12-01 have new IDs, and this plan uses the new ones. The code and the shipped files are the same, so the recorded results still count, although the runs were on the old commits.
+
 The stage numbers continue from the integration plan, because Configra's plans refer to Devella's stage 6 and stage 7 by number. The [architecture document](../../references/generated/architecture.md) and the [CLI reference](../../references/generated/cli.md) describe how the finished stages work, so this plan doesn't repeat their design.
 
 ## Where things stand
