@@ -35,7 +35,7 @@ Checked on 2026-12-25 at Devella's commit `7e1bb6f`, before stage 6a, except for
 
 ## Questions for the owner
 
-The owner answered questions 1 to 4 on 2026-12-25, as [Decisions](#decisions) records. Each of the others has a recommendation, which applies only once the owner agrees.
+The owner answered questions 1 to 4 on 2026-12-25 and questions 5 and 6 on 2026-12-29, as [Decisions](#decisions) records. Each of the others has a recommendation, which applies only once the owner agrees.
 
 | #   | Question                                                                                                            | Recommendation                                                                                                                                              | Needed before |
 | --- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -80,8 +80,8 @@ These carry over the rules the owner set on 2026-12-01 and the ones added since.
 
 ### Checks
 
-- On the Mac, run only the checks that install nothing: `npm test`, `npm run check`, `npm run lint:docs`, and `npm run lint:scripts`.
-- Everything that installs packages runs in fresh Tart VMs through `npm run test:vm`. The one exception is `npm run test:install` on the Mac's own Docker, which removes its DDEV project and directory even when it fails.
+- On the Mac, run only the checks that install nothing: `npm test`, `npm run check`, `npm run lint:docs`, and `npm run lint:scripts`. In stage 7, `npm ci` may run there too, as question 5 decides.
+- Everything that installs packages runs in fresh Tart VMs through `npm run test:vm`. The one exception is `npm run test:install` on the Mac's own Docker, which removes its DDEV project and directory even when it fails. From stage 7, it may run the real Configra there, for the Site scope only, as question 6 decides.
 - Before a push, all of these pass on the commit being pushed: the Mac's checks, `npm run test:vm` in both VMs without `--only` or `--cases`, and `npm run test:install` on the Mac. Until stage 7, the VM run also takes `--configra <checkout> --configra-commit <commit>`.
 - **New:** a commit that changes only files under `docs/plans/` doesn't need another VM run, so the commit that records a result can follow the one that was tested.
 - **New:** a push of `v3.0-refactor` that the owner approves by name, as in question 2, doesn't need the VM run.
@@ -147,15 +147,15 @@ If Configra names another candidate, repeat steps 1, 2, 4, 5, and 6. If only Dev
 
 ### 7. Declare the dependency
 
-Starts when `npm view @cassidydc/configra@0.1.0 version` prints `0.1.0` and questions 5 and 6 are answered.
+Starts when `npm view @cassidydc/configra@0.1.0 version` prints `0.1.0` and the owner says to start. Questions 5 and 6 were both answered yes on 2026-12-29.
 
 1. [ ] **Update `package.json` and the lock** in one change:
    - Add `@cassidydc/configra` at `~0.1.0` to `dependencies`.
    - Update the development dependencies. On 2026-12-25, `npm audit` reported 12 vulnerable packages among them, and none among the runtime dependencies. Six have compatible fixes. The other six need `markdownlint-cli2` 0.25, a breaking release.
    - Approve lefthook's install script for the version in the lock. The current approval names `2.1.10`, and `2.2.1` is installed.
-2. [ ] **Run `npm ci` on the Mac,** if question 5 is answered yes. If not, the unit tests that need Configra run only in the VMs and CI, and the rule about the Mac's checks changes to say so.
+2. [ ] **Run `npm ci` on the Mac,** as question 5 decides, so the unit tests that need Configra also run there.
 3. [ ] **Read the schemas from the installed package.** Replace the tests' `schemas/` fixtures with `@cassidydc/configra/schemas/<file>`, delete the copies, and stop `scripts/capture-fixtures.js` from recording them. The resolver test must now find Configra within `~0.1.0`, where today it also accepts a missing one.
-4. [ ] **Update the full-install driver.** In `scripts/test-install.js`, a run without `--scope` saves `tooling: { enabled: false }` when Configra resolves, and checks that no Configra command ran. With question 6 answered yes, `--scope site` also runs on the Mac with the installed Configra.
+4. [ ] **Update the full-install driver.** In `scripts/test-install.js`, a run without `--scope` saves `tooling: { enabled: false }` when Configra resolves, and checks that no Configra command ran. As question 6 decides, `--scope site` also runs on the Mac with the installed Configra. The other scopes stay in the VMs.
 5. [ ] **Add a registry smoke test** as `npm run test:registry`, and run it in `check.yml` and in both VMs. It installs only the packed Devella in a clean project, then checks that:
    - the packed `package.json` declares `~0.1.0`, and Devella finds a Configra in that range;
    - the version document and the three exported schemas are valid;
@@ -223,3 +223,8 @@ Recorded on 2026-12-26 by Devella's agent.
 Recorded on 2026-12-27 by Devella's agent.
 
 - **Stage 6b passed on the new candidate.** The owner approved the repeat. Devella's `e9abee4` passed on Configra's `9014e04264a7b1aa55ff237c6394a7c6a2f54c45`. In both VMs, that covers the unit tests, the package check, and all 24 contract cases. The Ubuntu VM also ran the full installs, including the seven with tooling. On the Mac, the full install and its forced failure passed, and [CI passed](https://github.com/CassidyDC/devella/actions/runs/52073911607) on Node 24.15.0 and the latest release. The site Devella creates is the same as at `b357e15`: no code changed, and neither did any captured document. Configra's agent still has to run Devella's VM tests on the packed candidate.
+
+Recorded on 2026-12-29 by the owner.
+
+- **`npm ci` on the Mac.** Devella's agent may run it in stage 7. Without it, `npm test` would fail there, because the tests will read Configra's schemas from `node_modules`.
+- **Real Configra on the Mac.** The Mac's full install may run the real Configra, for the Site scope only.
