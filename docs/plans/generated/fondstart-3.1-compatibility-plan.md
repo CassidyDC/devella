@@ -14,16 +14,16 @@ Reviewed on 2026-12-29:
 
 | Repository or ref | Commit | Relevance |
 | --- | --- | --- |
-| Devella `main` | `a6bae954a98defa51cb22beab5c4d75504067a10` | Legacy patch base |
-| Devella `v3.0-refactor` | `4b5296e2293ad5390c57b309c5c063512f7cc6b8` | Active v3 implementation and release plan |
-| Fondstart `main` and `v3.1.0` | `c414166d6383be470372e8300795a280ac6c3147` | Current release identity |
+| Devella `main` | `8c2ddee31404e49c5caf06357f8b495d8343ad46` | Legacy patch base |
+| Devella `v3.0-refactor` | `831efa0ba2c5e170e86252c6cd77a461f146a21c` | Active v3 implementation and release plan |
+| Fondstart `main` and `v3.1.0` | `e9cbd584f5a0c54c9ef845429ffbe498d1e31948` | Current release identity |
 | Fondstart original PR #4 merge | `4027cca53abe8b2b34219870b18b97f8ac1211af` | Historical merge; history was subsequently rewritten |
 | Legacy WP Toolset `main` | `b6410a75f28b87a8e0a12e20e4472357d106d331` | Five affected workspace configuration templates |
 
 Primary references:
 
 - [Fondstart PR #4](https://github.com/CassidyDC/fondstart/pull/4) and [3.1.0 release](https://github.com/CassidyDC/fondstart/releases/tag/v3.1.0).
-- [Fondstart theme header](https://github.com/CassidyDC/fondstart/blob/c414166d6383be470372e8300795a280ac6c3147/style.css) and [local Toolset instructions](https://github.com/CassidyDC/fondstart/blob/c414166d6383be470372e8300795a280ac6c3147/README.md#quick-start-guide).
+- [Fondstart theme header](https://github.com/CassidyDC/fondstart/blob/e9cbd584f5a0c54c9ef845429ffbe498d1e31948/style.css) and [local Toolset instructions](https://github.com/CassidyDC/fondstart/blob/e9cbd584f5a0c54c9ef845429ffbe498d1e31948/README.md#quick-start-guide).
 - [Legacy Toolset files](https://github.com/CassidyDC/cassidydc-toolset-dev-wp/tree/b6410a75f28b87a8e0a12e20e4472357d106d331/files/wp-content).
 - [Devella v3 release plan](https://github.com/CassidyDC/devella/blob/v3.0-refactor/docs/plans/generated/v3-release-plan.md).
 
@@ -119,7 +119,7 @@ ddev wp eval 'echo defined("HANDLE_PREFIX") ? HANDLE_PREFIX : "missing";'
 ddev wp eval 'echo WP_Block_Patterns_Registry::get_instance()->is_registered("fondstart/box-default") ? "registered" : "missing";'
 ```
 
-- [ ] Verify `fondstart` is the installed and active stylesheet/template identity and no old directory was created. Validate theme version and source commit; for the current release expect version 3.1.0 and `c414166d6383be470372e8300795a280ac6c3147` if upstream main is unchanged. If main advanced, record and explicitly verify that newer candidate or reproduce using the release.
+- [ ] Verify `fondstart` is the installed and active stylesheet/template identity and no old directory was created. Validate theme version and source commit; for the current release expect version 3.1.0 and `e9cbd584f5a0c54c9ef845429ffbe498d1e31948` if upstream main is unchanged. If main advanced, record and explicitly verify that newer candidate or reproduce using the release.
 - [ ] Verify the cloned origin was removed only for the fresh theme. Confirm handle prefix and pattern registration.
 - [ ] Open frontend, Block Editor, Site Editor, and a 404 route, without Ray installed. Inspect debug log and browser console for PHP fatal errors, broken patterns, asset metadata, standalone favicon links and header/footer visibility. Treat upstream-documented starter placeholders and pre-existing lint warnings separately from regressions.
 - [ ] Verify all five copied Toolset configuration paths; parse JSON and inspect PHP configuration. Confirm opt-out leaves starter installation disabled.
